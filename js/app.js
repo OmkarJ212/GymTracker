@@ -69,18 +69,12 @@
     }
   });
 
-  window.updateDrawerProfileUI = function () {
-    // Legacy stub for views.js calls
-  };
-
   /* ---------------- Global Keyboard Shortcuts ---------------- */
   window.addEventListener("keydown", function (e) {
     if (e.key === "Escape" || e.keyCode === 27) {
       var vs = document.getElementById("videoSheet");
       if (vs && vs.classList.contains("open")) {
         closeVideoSheet();
-      } else if (drawer && drawer.classList.contains("open")) {
-        closeDrawer();
       } else {
         closeSheets();
       }

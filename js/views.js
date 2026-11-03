@@ -346,7 +346,8 @@ function renderPlanView() {
 function renderAnalyticsView() {
   var now = new Date();
   var todayStart = getStartOfDay(now);
-  var currentWeekStart = new Date(todayStart.getTime() - 6 * 24 * 60 * 60 * 1000);
+  var todayTime = todayStart.getTime();
+  var currentWeekStartTime = todayTime - 6 * 24 * 60 * 60 * 1000;
 
   var weeklyTonnage = 0;
   var max1RM = 0;
@@ -356,26 +357,28 @@ function renderAnalyticsView() {
     var ex = exById(exId);
     if (isCardio(ex)) return;
 
-    state.logs[exId].forEach(function (sess) {
-      if (!sess || !sess.date || typeof sess.date !== "string") return;
+    var arr = state.logs[exId];
+    if (!arr || !Array.isArray(arr)) return;
+
+    arr.forEach(function (sess) {
+      if (!sess || !sess.date || typeof sess.date !== "string" || !Array.isArray(sess.sets)) return;
       var parts = sess.date.split("-");
       if (parts.length !== 3) return;
-      var sessDate = new Date(parts[0], parts[1] - 1, parts[2]);
-      var daysDiff = Math.round((todayStart - sessDate) / (1000 * 60 * 60 * 24));
+      var sessTime = new Date(parts[0], parts[1] - 1, parts[2]).getTime();
+      var daysDiff = Math.round((todayTime - sessTime) / 86400000);
+      var isCurrentWeek = sessTime >= currentWeekStartTime;
+      var bucket = daysDiff >= 0 && daysDiff < 28 ? 3 - Math.floor(daysDiff / 7) : -1;
 
       sess.sets.forEach(function (set) {
         var wKg = toKg(set.w, set.unit);
         var r = parseInt(set.r, 10) || 0;
         var vol = wKg * r;
 
-        if (daysDiff >= 0 && daysDiff < 28) {
-          var bucket = 3 - Math.floor(daysDiff / 7);
-          if (bucket >= 0 && bucket <= 3) {
-            weeklyVols[bucket] += vol;
-          }
+        if (bucket >= 0 && bucket <= 3) {
+          weeklyVols[bucket] += vol;
         }
 
-        if (sessDate >= currentWeekStart) {
+        if (isCurrentWeek) {
           weeklyTonnage += vol;
         }
 
@@ -683,13 +686,11 @@ function renderSettingsView() {
 profileNameInput.addEventListener("input", function (e) {
   state.profile.name = e.target.value.trim();
   save();
-  updateDrawerProfileUI();
 });
 
 profileWeightInput.addEventListener("input", function (e) {
   state.profile.weight = parseFloat(e.target.value) || 0;
   save();
-  updateDrawerProfileUI();
 });
 
 if (settingsUnitToggle) {
@@ -704,7 +705,6 @@ if (settingsUnitToggle) {
         state.profile.weight = round1(fromKg(toKg(state.profile.weight, oldUnit), newUnit));
       }
       save();
-      updateDrawerProfileUI();
       renderUnitToggle();
       renderSettingsView();
       refreshViews();
@@ -788,10 +788,26 @@ document.getElementById("importDataInput").addEventListener("change", function (
 
 /* ---------------- Refresh All Active Views ---------------- */
 function refreshViews() {
-  if (document.getElementById("viewToday").classList.contains("active")) renderTodayView();
-  if (document.getElementById("viewPlan").classList.contains("active")) renderPlanView();
-  if (document.getElementById("viewAnalytics").classList.contains("active")) renderAnalyticsView();
-  if (document.getElementById("viewPR").classList.contains("active")) renderPRView();
-  if (document.getElementById("viewLibrary").classList.contains("active")) renderLibraryView();
-  if (document.getElementById("viewSettings").classList.contains("active")) renderSettingsView();
+  var active = document.querySelector(".view.active");
+  if (!active) return;
+  switch (active.id) {
+    case "viewToday":
+      renderTodayView();
+      break;
+    case "viewPlan":
+      renderPlanView();
+      break;
+    case "viewAnalytics":
+      renderAnalyticsView();
+      break;
+    case "viewPR":
+      renderPRView();
+      break;
+    case "viewLibrary":
+      renderLibraryView();
+      break;
+    case "viewSettings":
+      renderSettingsView();
+      break;
+  }
 }

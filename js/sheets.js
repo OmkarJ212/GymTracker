@@ -90,7 +90,6 @@ Array.from(unitToggle.children).forEach(function (btn) {
     }
 
     save();
-    updateDrawerProfileUI();
     renderUnitToggle();
     renderSetsUI();
     renderPRBanner();
@@ -723,22 +722,26 @@ function setupSheetDrag(sheetEl, dragHandles) {
         var tag = (e.target.tagName || "").toLowerCase();
         if (tag === "button" || tag === "input" || tag === "select") return;
         start(e.touches[0].clientY);
+
+        function onTouchMove(ev) {
+          if (!isDragging) return;
+          move(ev.touches[0].clientY);
+          if (ev.cancelable && currentDelta > 5) ev.preventDefault();
+        }
+
+        function onTouchEnd() {
+          end();
+          window.removeEventListener("touchmove", onTouchMove);
+          window.removeEventListener("touchend", onTouchEnd);
+          window.removeEventListener("touchcancel", onTouchEnd);
+        }
+
+        window.addEventListener("touchmove", onTouchMove, { passive: false });
+        window.addEventListener("touchend", onTouchEnd);
+        window.addEventListener("touchcancel", onTouchEnd);
       },
       { passive: true }
     );
-
-    h.addEventListener(
-      "touchmove",
-      function (e) {
-        if (!isDragging) return;
-        move(e.touches[0].clientY);
-        if (e.cancelable && currentDelta > 5) e.preventDefault();
-      },
-      { passive: false }
-    );
-
-    h.addEventListener("touchend", end);
-    h.addEventListener("touchcancel", end);
 
     h.addEventListener("mousedown", function (e) {
       var tag = (e.target.tagName || "").toLowerCase();
