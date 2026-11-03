@@ -31,3 +31,17 @@ Local Engine: All profiles, routines, and logged sets are stored securely in you
 Capacity: The browser storage limit safely holds over a decade of continuous daily workout logs before requiring cleanup.
 
 Portability: The built-in JSON backup system allows you to export your raw data on demand. This format is perfectly structured for feeding into custom Python scripts to parse, analyze, or plot long-term visualizations of your progress.
+
+## Codebase Knowledge Graph (Graphify)
+
+This repository is mapped with [Graphify](https://github.com/Graphify-Labs/graphify) for rapid structural navigation, dependency mapping, and token-efficient AI agent queries:
+
+- **Interactive Architecture Map:** Open [`graphify-out/graph.html`](graphify-out/graph.html) in your browser to inspect nodes and edges.
+- **Architectural Audit & Communities:** See [`graphify-out/GRAPH_REPORT.md`](graphify-out/GRAPH_REPORT.md) for community clustering and god node detection.
+- **Querying the Graph:**
+  ```bash
+  graphify query "<question>"
+  graphify path "<nodeA>" "<nodeB>"
+  graphify explain "<concept>"
+  ```
+- **Automatic Sync:** Git hooks (`post-commit`, `post-merge`, `post-checkout`, `post-rewrite`) and git merge drivers are enabled to keep `graphify-out/graph.json` current automatically. Run `graphify update .` to update the AST after code changes.

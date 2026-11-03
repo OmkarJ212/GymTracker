@@ -1,0 +1,168 @@
+{
+  "communities": {
+    "0": [
+      "js_storage",
+      "js_storage_applytheme",
+      "js_storage_debounce",
+      "js_storage_escapehtml",
+      "js_storage_fmtdateshort",
+      "js_storage_forcesave",
+      "js_storage_fromkg",
+      "js_storage_getdatefordayindex",
+      "js_storage_getstartofday",
+      "js_storage_iscardio",
+      "js_storage_loadstate",
+      "js_storage_round1",
+      "js_storage_save"
+    ],
+    "1": [
+      "js_sheets",
+      "js_sheets_getyoutubeembedurl",
+      "js_sheets_opendetail",
+      "js_sheets_openpicker",
+      "js_sheets_opensheet",
+      "js_sheets_openvideosheet",
+      "js_sheets_renderpickerlist",
+      "js_sheets_renderprbanner",
+      "js_sheets_rendersetsui",
+      "js_sheets_renderunittoggle",
+      "js_sheets_synccommittedtostorage",
+      "js_sheets_updatevideoplayerstate"
+    ],
+    "2": [
+      "manifest",
+      "manifest_background_color",
+      "manifest_display",
+      "manifest_icons",
+      "manifest_name",
+      "manifest_orientation",
+      "manifest_scope",
+      "manifest_short_name",
+      "manifest_start_url",
+      "manifest_theme_color"
+    ],
+    "3": [
+      "js_sheets_closesheets",
+      "js_sheets_closevideosheet",
+      "js_sheets_handlesavenewexercise",
+      "js_sheets_setupsheetdrag",
+      "js_sheets_setupsheetdrag_end",
+      "js_sheets_setupsheetdrag_move",
+      "js_sheets_setupsheetdrag_onmousemove",
+      "js_sheets_setupsheetdrag_onmouseup",
+      "js_sheets_setupsheetdrag_start"
+    ],
+    "4": [
+      "js_views",
+      "js_views_refreshviews",
+      "js_views_renderanalyticsview",
+      "js_views_renderlibraryview",
+      "js_views_renderplanview",
+      "js_views_renderprview",
+      "js_views_rendersettingsview",
+      "js_views_rendertodayview"
+    ],
+    "5": [
+      "js_storage_besthistoricalweightfor",
+      "js_storage_todaystr",
+      "js_storage_tokg"
+    ],
+    "6": [
+      "js_app",
+      "js_app_switchview"
+    ],
+    "7": [
+      "js_storage_allexercises",
+      "js_storage_exbyid"
+    ],
+    "8": [
+      "js_storage_invalidateexcache",
+      "js_storage_invalidateprmemo"
+    ],
+    "9": [
+      "sw",
+      "sw_assets"
+    ],
+    "10": [
+      "js_data"
+    ]
+  },
+  "cohesion": {
+    "0": 0.15384615384615385,
+    "1": 0.36363636363636365,
+    "2": 0.2,
+    "3": 0.3333333333333333,
+    "4": 0.4642857142857143,
+    "5": 0.6666666666666666,
+    "6": 1.0,
+    "7": 1.0,
+    "8": 1.0,
+    "9": 1.0,
+    "10": 1.0
+  },
+  "gods": [
+    {
+      "id": "js_views_refreshviews",
+      "label": "refreshViews()",
+      "degree": 7
+    },
+    {
+      "id": "js_sheets_opendetail",
+      "label": "openDetail()",
+      "degree": 6
+    },
+    {
+      "id": "js_sheets_rendersetsui",
+      "label": "renderSetsUI()",
+      "degree": 6
+    },
+    {
+      "id": "js_sheets_setupsheetdrag",
+      "label": "setupSheetDrag()",
+      "degree": 6
+    },
+    {
+      "id": "js_sheets_renderpickerlist",
+      "label": "renderPickerList()",
+      "degree": 5
+    },
+    {
+      "id": "js_sheets_opensheet",
+      "label": "openSheet()",
+      "degree": 4
+    },
+    {
+      "id": "js_sheets_openvideosheet",
+      "label": "openVideoSheet()",
+      "degree": 4
+    },
+    {
+      "id": "js_sheets_renderprbanner",
+      "label": "renderPRBanner()",
+      "degree": 4
+    },
+    {
+      "id": "js_sheets_closesheets",
+      "label": "closeSheets()",
+      "degree": 4
+    },
+    {
+      "id": "js_sheets_setupsheetdrag_end",
+      "label": "end()",
+      "degree": 4
+    }
+  ],
+  "surprises": [],
+  "questions": [
+    {
+      "type": "bridge_node",
+      "question": "Why does `setupSheetDrag()` connect `Community 3` to `Community 1`?",
+      "why": "High betweenness centrality (0.034) - this node is a cross-community bridge."
+    },
+    {
+      "type": "verify_inferred",
+      "question": "Are the 3 inferred relationships involving `setupSheetDrag()` (e.g. with `end()` and `onMouseMove()`) actually correct?",
+      "why": "`setupSheetDrag()` has 3 INFERRED edges - model-reasoned connections that need verification."
+    }
+  ]
+}
