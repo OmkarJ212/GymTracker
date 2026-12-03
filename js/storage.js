@@ -765,62 +765,25 @@ function buildTimetableExportObject() {
   return out;
 }
 
-var TIMETABLE_EXAMPLE_JSON = JSON.stringify(
-  {
-    monday: {
-      label: "Push",
-      exercises: [
-        { name: "Barbell Bench Press", sets: 4, reps: "6-8" },
-        { name: "Shoulder Press Machine", sets: 3, reps: "8-10" },
-        { name: "Cable Lateral Raise", category: "Shoulders", sets: 3, reps: "12-15" },
-        { name: "Tricep Pushdown", sets: 3, reps: "10-12" }
-      ]
-    },
-    tuesday: {
-      label: "Pull",
-      exercises: [
-        { name: "Lat Pulldown / Alternative", sets: 4, reps: "8-10" },
-        { name: "Seated Row Machine", sets: 3, reps: "10-12" },
-        { name: "Barbell Curl", sets: 3, reps: "10-12" }
-      ]
-    },
-    wednesday: {
-      label: "Rest",
-      exercises: []
-    },
-    thursday: {
-      label: "Legs",
-      exercises: [
-        { name: "Barbell Back Squat", sets: 4, reps: "6-8" },
-        { name: "Romanian Deadlift", sets: 3, reps: "8-10" },
-        { name: "Seated Leg Curl", sets: 3, reps: "10-12" },
-        { name: "Calf Raise Machine", sets: 4, reps: "12-15" }
-      ]
-    },
-    friday: {
-      label: "Upper",
-      exercises: [
-        { name: "Incline Chest Press Machine", sets: 3, reps: "8-10" },
-        { name: "Assisted Pull-up Machine", sets: 3, reps: "8-10" },
-        { name: "Face Pull", sets: 3, reps: "15" }
-      ]
-    },
-    saturday: {
-      label: "Cardio & Core",
-      exercises: [
-        { name: "Incline Treadmill Walk", sets: 1, reps: "25 min" },
-        { name: "Plank", sets: 3, reps: "45s" },
-        { name: "Cable Crunch", sets: 3, reps: "15" }
-      ]
-    },
-    sunday: {
-      label: "Rest",
-      exercises: []
-    }
-  },
-  null,
-  2
-);
+var TIMETABLE_EXAMPLE_JSON = [
+  '{',
+  '  "monday": {',
+  '    "label": "Push",',
+  '    "exercises": [',
+  '      { "name": "Barbell Bench Press", "sets": 4, "reps": "6-8" },',
+  '      { "name": "Cable Lateral Raise", "category": "Shoulders", "sets": 3, "reps": "12-15" }',
+  '    ]',
+  '  },',
+  '  "tuesday": {',
+  '    "label": "Pull",',
+  '    "exercises": [',
+  '      { "name": "Lat Pulldown / Alternative", "sets": 4, "reps": "8-10" },',
+  '      { "name": "Seated Row Machine", "sets": 3, "reps": "10-12" }',
+  '    ]',
+  '  },',
+  '  "wednesday": { "label": "Rest", "exercises": [] }',
+  '}'
+].join("\n");
 
 function buildTimetableLlmPrompt() {
   var names = (typeof DEFAULT_EXERCISES !== "undefined" ? DEFAULT_EXERCISES : []).map(function (e) {
@@ -828,31 +791,12 @@ function buildTimetableLlmPrompt() {
   });
   var cats = typeof CATS !== "undefined" ? CATS.slice(1).join(", ") : "Chest, Back, Legs, Shoulders, Arms, Core, Cardio";
   return [
-    "Create my weekly gym timetable as raw JSON only (no extra explanation) using this exact structure:",
+    "Output raw JSON only for my weekly gym timetable:",
+    TIMETABLE_EXAMPLE_JSON,
     "",
-    "{",
-    "  \"monday\": {",
-    "    \"label\": \"Push\",",
-    "    \"exercises\": [",
-    "      { \"name\": \"Barbell Bench Press\", \"sets\": 4, \"reps\": \"6-8\" },",
-    "      { \"name\": \"Custom Exercise Name\", \"category\": \"Chest\", \"sets\": 3, \"reps\": \"10-12\" }",
-    "    ]",
-    "  },",
-    "  \"tuesday\": { \"label\": \"Pull\", \"exercises\": [{ \"name\": \"Lat Pulldown / Alternative\", \"sets\": 4, \"reps\": \"8-10\" }] },",
-    "  \"wednesday\": { \"label\": \"Rest\", \"exercises\": [] },",
-    "  \"thursday\": { \"label\": \"Legs\", \"exercises\": [{ \"name\": \"Barbell Back Squat\", \"sets\": 4, \"reps\": \"6-8\" }] },",
-    "  \"friday\": { \"label\": \"Upper\", \"exercises\": [] },",
-    "  \"saturday\": { \"label\": \"Rest\", \"exercises\": [] },",
-    "  \"sunday\": { \"label\": \"Rest\", \"exercises\": [] }",
-    "}",
+    "Valid categories (only needed for custom exercises): " + cats + ".",
+    "Built-in exercises (prefer exact names when they fit): " + names.join("; ") + ".",
     "",
-    "Rules:",
-    "- Day keys must be lowercase English weekday names: monday, tuesday, wednesday, thursday, friday, saturday, sunday.",
-    "- Each day has \"label\" (short split name like Push, Pull, Legs, Rest) and \"exercises\" (array).",
-    "- Each exercise is an object with \"name\" (string), optional \"sets\" (positive integer), and optional \"reps\" (string like \"8-12\", \"10\", \"45s\", \"20 min\").",
-    "- Prefer these built-in exercise names when they fit: " + names.join("; ") + ".",
-    "- For any exercise not in that list, include \"category\" set to one of: " + cats + ".",
-    "",
-    "My split / goals: [DESCRIBE YOUR DAYS, SPLIT, AND GOALS HERE]"
+    "My split / goals: [DESCRIBE HERE]"
   ].join("\n");
 }

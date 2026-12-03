@@ -1,13 +1,13 @@
-const CACHE_NAME = 'iron-log-v18';
+const CACHE_NAME = 'iron-log-v19';
 const ASSETS = [
   './',
   './index.html',
-  './css/styles.css?v=3.7',
-  './js/data.js?v=3.7',
-  './js/storage.js?v=3.7',
-  './js/sheets.js?v=3.7',
-  './js/views.js?v=3.7',
-  './js/app.js?v=3.7',
+  './css/styles.css?v=3.8',
+  './js/data.js?v=3.8',
+  './js/storage.js?v=3.8',
+  './js/sheets.js?v=3.8',
+  './js/views.js?v=3.8',
+  './js/app.js?v=3.8',
   './manifest.json',
   './icon.png'
 ];

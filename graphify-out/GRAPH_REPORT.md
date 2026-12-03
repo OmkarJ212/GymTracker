@@ -1,7 +1,7 @@
 # Graph Report - GYMTRACKER  (2026-12-03)
 
 ## Corpus Check
-- 11 files · ~34,473 words
+- 11 files · ~34,183 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 5 file(s) not represented in the graph (top: (none) 4, .cff 1)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `f1f7634c`
+- Built from commit: `7f2c7061`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 

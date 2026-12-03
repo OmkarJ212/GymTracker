@@ -892,12 +892,15 @@ var ttImportMode = "replace";
 var ttLastParsed = null;
 
 function copyTextWithFeedback(btn, text, defaultLabel) {
+  var labelEl = btn.querySelector("span") || btn;
+  if (btn._copyTimer) clearTimeout(btn._copyTimer);
   function markCopied() {
-    btn.textContent = "Copied!";
+    labelEl.textContent = "Copied!";
     btn.classList.add("copied");
-    setTimeout(function () {
-      btn.textContent = defaultLabel;
+    btn._copyTimer = setTimeout(function () {
+      labelEl.textContent = defaultLabel;
       btn.classList.remove("copied");
+      btn._copyTimer = null;
     }, 1500);
   }
   if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -912,14 +915,19 @@ function copyTextWithFeedback(btn, text, defaultLabel) {
 function fallbackCopy(text, onDone) {
   var ta = document.createElement("textarea");
   ta.value = text;
+  ta.setAttribute("readonly", "");
   ta.style.position = "fixed";
+  ta.style.top = "0";
+  ta.style.left = "-9999px";
   ta.style.opacity = "0";
   document.body.appendChild(ta);
   ta.focus();
   ta.select();
   try {
-    document.execCommand("copy");
-    if (onDone) onDone();
+    ta.setSelectionRange(0, text.length);
+  } catch (e) {}
+  try {
+    if (document.execCommand("copy") && onDone) onDone();
   } catch (e) {}
   document.body.removeChild(ta);
 }
@@ -970,11 +978,7 @@ function updateTimetablePreview() {
       return escapeHtml(e.name) + " (" + escapeHtml(e.cat) + ")";
     });
     customNote =
-      '<div class="tt-preview-custom"><strong>' +
-      res.newExercises.length +
-      " new custom exercise" +
-      (res.newExercises.length === 1 ? "" : "s") +
-      " will be added:</strong> " +
+      '<div class="tt-preview-custom"><strong>New custom:</strong> ' +
       customNames.join(", ") +
       "</div>";
   }
@@ -985,9 +989,9 @@ function updateTimetablePreview() {
       : "";
 
   previewBox.innerHTML =
-    '<div class="tt-preview-title">Ready to import: ' +
+    '<div class="tt-preview-title">' +
     res.activeDays +
-    " workout day" +
+    " day" +
     (res.activeDays === 1 ? "" : "s") +
     " · " +
     res.totalExercises +
@@ -1058,7 +1062,7 @@ function openImportTimetableSheet() {
 
   if (copyExampleBtn) {
     copyExampleBtn.addEventListener("click", function () {
-      copyTextWithFeedback(copyExampleBtn, TIMETABLE_EXAMPLE_JSON, "Copy Example JSON");
+      copyTextWithFeedback(copyExampleBtn, TIMETABLE_EXAMPLE_JSON, "Copy Example");
     });
   }
 
