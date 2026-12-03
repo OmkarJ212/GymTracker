@@ -1,13 +1,13 @@
-const CACHE_NAME = 'iron-log-v14';
+const CACHE_NAME = 'iron-log-v17';
 const ASSETS = [
   './',
   './index.html',
-  './css/styles.css?v=3.4',
-  './js/data.js?v=3.4',
-  './js/storage.js?v=3.4',
-  './js/sheets.js?v=3.4',
-  './js/views.js?v=3.4',
-  './js/app.js?v=3.4',
+  './css/styles.css?v=3.6',
+  './js/data.js?v=3.6',
+  './js/storage.js?v=3.6',
+  './js/sheets.js?v=3.6',
+  './js/views.js?v=3.6',
+  './js/app.js?v=3.6',
   './manifest.json',
   './icon.png'
 ];
@@ -55,14 +55,16 @@ self.addEventListener('fetch', (e) => {
     caches.match(e.request).then((exactMatch) => {
       if (exactMatch) {
         // Stale-While-Revalidate: serve cached immediately, update in background
-        fetch(e.request)
-          .then((networkResponse) => {
-            if (networkResponse && networkResponse.status === 200) {
-              var copy = networkResponse.clone();
-              caches.open(CACHE_NAME).then((cache) => cache.put(e.request, copy));
-            }
-          })
-          .catch(() => {});
+        e.waitUntil(
+          fetch(e.request)
+            .then((networkResponse) => {
+              if (networkResponse && networkResponse.status === 200) {
+                var copy = networkResponse.clone();
+                return caches.open(CACHE_NAME).then((cache) => cache.put(e.request, copy));
+              }
+            })
+            .catch(() => {})
+        );
         return exactMatch;
       }
 

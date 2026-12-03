@@ -7,6 +7,7 @@ var detailSheet = document.getElementById("detailSheet");
 var videoSheet = document.getElementById("videoSheet");
 var addSheet = document.getElementById("addSheet");
 var pickerSheet = document.getElementById("pickerSheet");
+var importTimetableSheet = document.getElementById("importTimetableSheet");
 
 var currentEx = null;
 var currentLogDate = todayStr();
@@ -53,7 +54,7 @@ function closeSheets() {
     scrim.style.pointerEvents = "none";
   }
 
-  [detailSheet, addSheet, pickerSheet].forEach(function (s) {
+  [detailSheet, addSheet, pickerSheet, importTimetableSheet].forEach(function (s) {
     if (s) {
       s.classList.remove("open");
       s.style.transform = "translate3d(0,105%,0)";
@@ -67,6 +68,9 @@ scrim.addEventListener("click", closeSheets);
 document.getElementById("detailClose").addEventListener("click", closeSheets);
 document.getElementById("addClose").addEventListener("click", closeSheets);
 document.getElementById("pickerClose").addEventListener("click", closeSheets);
+if (document.getElementById("importTimetableClose")) {
+  document.getElementById("importTimetableClose").addEventListener("click", closeSheets);
+}
 
 /* ---------------- Detail Sheet & Set Logging ---------------- */
 var unitToggle = document.getElementById("unitToggle");
@@ -162,6 +166,7 @@ var newSetFields = document.getElementById("newSetFields");
 var newSetBoxTitle = document.getElementById("newSetBoxTitle");
 
 function renderSetsUI() {
+  if (!currentEx) return;
   var cardio = isCardio(currentEx);
   setsWrap.innerHTML = "";
   var priorBest = bestHistoricalWeightFor(currentEx.id, currentLogDate);
@@ -177,13 +182,13 @@ function renderSetsUI() {
         (idx + 1) +
         "</div>" +
         '<div class="set-field"><label>Time (min)</label><input type="number" min="0" inputmode="decimal" value="' +
-        set.t +
+        escapeHtml(set.t !== undefined ? set.t : "") +
         '" data-k="t"/></div>' +
         '<div class="set-field"><label>Speed</label><input type="number" min="0" inputmode="decimal" step="0.5" value="' +
-        (set.s !== undefined ? set.s : "") +
+        escapeHtml(set.s !== undefined ? set.s : "") +
         '" data-k="s"/></div>' +
         '<div class="set-field"><label>Grade (%)</label><input type="number" min="0" inputmode="decimal" step="0.5" value="' +
-        (set.g !== undefined ? set.g : "") +
+        escapeHtml(set.g !== undefined ? set.g : "") +
         '" data-k="g"/></div>' +
         '<button class="set-del" aria-label="Delete set"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>';
 
@@ -214,12 +219,12 @@ function renderSetsUI() {
         (idx + 1) +
         "</div>" +
         '<div class="set-field"><label>Weight (' +
-        state.unit +
+        escapeHtml(state.unit) +
         ')</label><input type="number" min="0" inputmode="decimal" step="0.5" value="' +
-        set.w +
+        escapeHtml(set.w !== undefined ? set.w : "") +
         '" data-k="w"/></div>' +
         '<div class="set-field"><label>Reps</label><input type="number" min="1" inputmode="numeric" value="' +
-        set.r +
+        escapeHtml(set.r !== undefined ? set.r : "") +
         '" data-k="r"/></div>' +
         '<button class="set-del" aria-label="Delete set"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>';
 
@@ -261,17 +266,18 @@ function renderSetsUI() {
     stagingRow.style.gridTemplateColumns = "1fr 1fr 1fr";
     stagingRow.innerHTML =
       '<div class="set-field"><label>Time (min)*</label><input type="number" min="0" id="stageTime" inputmode="decimal" placeholder="15" value="' +
-      stagingInputs.t +
+      escapeHtml(stagingInputs.t) +
       '"/></div>' +
       '<div class="set-field"><label>Speed (km/h)</label><input type="number" min="0" id="stageSpeed" inputmode="decimal" step="0.5" placeholder="0" value="' +
-      stagingInputs.s +
+      escapeHtml(stagingInputs.s) +
       '"/></div>' +
       '<div class="set-field"><label>Grade (%)</label><input type="number" min="0" id="stageGrade" inputmode="decimal" step="0.5" placeholder="0" value="' +
-      stagingInputs.g +
+      escapeHtml(stagingInputs.g) +
       '"/></div>';
     newSetFields.appendChild(stagingRow);
     document.getElementById("stageTime").addEventListener("input", function (e) {
       stagingInputs.t = e.target.value;
+      e.target.style.borderColor = "";
     });
     document.getElementById("stageSpeed").addEventListener("input", function (e) {
       stagingInputs.s = e.target.value;
@@ -283,19 +289,21 @@ function renderSetsUI() {
     stagingRow.style.gridTemplateColumns = "1fr 1fr";
     stagingRow.innerHTML =
       '<div class="set-field"><label>Weight (' +
-      state.unit +
+      escapeHtml(state.unit) +
       ')*</label><input type="number" min="0" id="stageWeight" inputmode="decimal" step="0.5" placeholder="60" value="' +
-      stagingInputs.w +
+      escapeHtml(stagingInputs.w) +
       '"/></div>' +
       '<div class="set-field"><label>Reps*</label><input type="number" min="1" id="stageReps" inputmode="numeric" placeholder="10" value="' +
-      stagingInputs.r +
+      escapeHtml(stagingInputs.r) +
       '"/></div>';
     newSetFields.appendChild(stagingRow);
     document.getElementById("stageWeight").addEventListener("input", function (e) {
       stagingInputs.w = e.target.value;
+      e.target.style.borderColor = "";
     });
     document.getElementById("stageReps").addEventListener("input", function (e) {
       stagingInputs.r = e.target.value;
+      e.target.style.borderColor = "";
     });
   }
 }
@@ -346,8 +354,9 @@ document.getElementById("addSetBtn").addEventListener("click", function () {
 });
 
 function syncCommittedToStorage(options) {
+  if (!currentEx) return;
   var skipDom = options && options.skipDomRefresh;
-  if (currentEx && typeof invalidatePrMemo === "function") {
+  if (typeof invalidatePrMemo === "function") {
     invalidatePrMemo(currentEx.id);
   }
   var t = currentLogDate;
@@ -418,6 +427,7 @@ function syncCommittedToStorage(options) {
 }
 
 function renderPRBanner() {
+  if (!currentEx) return;
   var cardio = isCardio(currentEx);
   var prBanner = document.getElementById("prBanner");
 
@@ -500,7 +510,8 @@ function closeVideoSheet() {
 
   if (
     detailSheet.classList.contains("open") ||
-    pickerSheet.classList.contains("open")
+    pickerSheet.classList.contains("open") ||
+    (addSheet && addSheet.classList.contains("open"))
   ) {
     return;
   }
@@ -513,6 +524,7 @@ function closeVideoSheet() {
 }
 
 document.getElementById("saveVideoUrlBtn").onclick = function () {
+  if (!currentVideoEx) return;
   var newUrl = document.getElementById("editVideoUrlInput").value.trim();
   if (!state.videoOverrides) state.videoOverrides = {};
   state.videoOverrides[currentVideoEx.id] = newUrl;
@@ -719,6 +731,7 @@ function setupSheetDrag(sheetEl, dragHandles) {
     h.addEventListener(
       "touchstart",
       function (e) {
+        if (isDragging) return;
         var tag = (e.target.tagName || "").toLowerCase();
         if (tag === "button" || tag === "input" || tag === "select") return;
         start(e.touches[0].clientY);
@@ -744,6 +757,7 @@ function setupSheetDrag(sheetEl, dragHandles) {
     );
 
     h.addEventListener("mousedown", function (e) {
+      if (e.button !== 0 || isDragging) return;
       var tag = (e.target.tagName || "").toLowerCase();
       if (tag === "button" || tag === "input" || tag === "select") return;
       start(e.clientY);
@@ -761,9 +775,219 @@ function setupSheetDrag(sheetEl, dragHandles) {
   });
 }
 
-[detailSheet, addSheet, pickerSheet, videoSheet].forEach(function (sheetEl) {
+[detailSheet, addSheet, pickerSheet, videoSheet, importTimetableSheet].forEach(function (sheetEl) {
   if (!sheetEl) return;
   var handle = sheetEl.querySelector(".sheet-handle");
   var head = sheetEl.querySelector(".sheet-head");
   setupSheetDrag(sheetEl, [handle, head]);
 });
+
+/* ---------------- Import Weekly Timetable Sheet ---------------- */
+var ttImportMode = "replace";
+var ttLastParsed = null;
+
+function copyTextWithFeedback(btn, text, defaultLabel) {
+  function markCopied() {
+    btn.textContent = "Copied!";
+    btn.classList.add("copied");
+    setTimeout(function () {
+      btn.textContent = defaultLabel;
+      btn.classList.remove("copied");
+    }, 1500);
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(markCopied).catch(function () {
+      fallbackCopy(text, markCopied);
+    });
+  } else {
+    fallbackCopy(text, markCopied);
+  }
+}
+
+function fallbackCopy(text, onDone) {
+  var ta = document.createElement("textarea");
+  ta.value = text;
+  ta.style.position = "fixed";
+  ta.style.opacity = "0";
+  document.body.appendChild(ta);
+  ta.focus();
+  ta.select();
+  try {
+    document.execCommand("copy");
+    if (onDone) onDone();
+  } catch (e) {}
+  document.body.removeChild(ta);
+}
+
+function updateTimetablePreview() {
+  var inputEl = document.getElementById("ttJsonInput");
+  var previewWrap = document.getElementById("ttPreviewWrap");
+  var previewBox = document.getElementById("ttPreviewBox");
+  var applyBtn = document.getElementById("applyTimetableBtn");
+  if (!inputEl || !previewBox || !applyBtn) return;
+
+  var raw = inputEl.value.trim();
+  if (!raw) {
+    ttLastParsed = null;
+    if (previewWrap) previewWrap.classList.remove("is-visible");
+    previewBox.className = "tt-preview";
+    applyBtn.disabled = true;
+    return;
+  }
+
+  var res = parseTimetableJson(raw);
+  ttLastParsed = res;
+  if (previewWrap) previewWrap.classList.add("is-visible");
+
+  if (!res.ok) {
+    previewBox.className = "tt-preview is-error";
+    previewBox.innerHTML = '<div class="tt-preview-title">Could not parse timetable</div><div class="tt-preview-sub">' + escapeHtml(res.error) + "</div>";
+    applyBtn.disabled = true;
+    return;
+  }
+
+  previewBox.className = "tt-preview is-ok";
+  var summaryLines = [];
+  var order = typeof PLAN_DAY_ORDER !== "undefined" ? PLAN_DAY_ORDER : [1, 2, 3, 4, 5, 6, 0];
+  for (var i = 0; i < order.length; i++) {
+    var d = order[i];
+    var info = res.days[d];
+    if (!info.present && ttImportMode === "merge") continue;
+    var dayName = DAY_NAMES_FULL[d].slice(0, 3);
+    var lblPart = info.label ? " · " + escapeHtml(info.label) : "";
+    var countPart = info.ids.length ? info.ids.length + " ex" : "Rest";
+    summaryLines.push('<span class="tt-day-pill">' + dayName + lblPart + " (" + countPart + ")</span>");
+  }
+
+  var customNote = "";
+  if (res.newExercises.length > 0) {
+    var customNames = res.newExercises.map(function (e) {
+      return escapeHtml(e.name) + " (" + escapeHtml(e.cat) + ")";
+    });
+    customNote =
+      '<div class="tt-preview-custom"><strong>' +
+      res.newExercises.length +
+      " new custom exercise" +
+      (res.newExercises.length === 1 ? "" : "s") +
+      " will be added:</strong> " +
+      customNames.join(", ") +
+      "</div>";
+  }
+
+  previewBox.innerHTML =
+    '<div class="tt-preview-title">Ready to import: ' +
+    res.activeDays +
+    " workout day" +
+    (res.activeDays === 1 ? "" : "s") +
+    " · " +
+    res.totalExercises +
+    " exercise" +
+    (res.totalExercises === 1 ? "" : "s") +
+    "</div>" +
+    '<div class="tt-day-pills">' +
+    summaryLines.join("") +
+    "</div>" +
+    customNote;
+
+  applyBtn.disabled = false;
+}
+
+function openImportTimetableSheet() {
+  if (!importTimetableSheet) return;
+  var codeEl = document.getElementById("ttExampleCode");
+  if (codeEl && !codeEl.textContent && typeof TIMETABLE_EXAMPLE_JSON !== "undefined") {
+    codeEl.textContent = TIMETABLE_EXAMPLE_JSON;
+  }
+  updateTimetablePreview();
+  openSheet(importTimetableSheet);
+}
+
+(function initTimetableImportSheet() {
+  var guideEl = document.getElementById("ttFormatGuide");
+  var guideToggle = document.getElementById("ttGuideToggle");
+  var jsonInput = document.getElementById("ttJsonInput");
+  var fileInput = document.getElementById("ttJsonFileInput");
+  var copyPromptBtn = document.getElementById("copyLlmPromptBtn");
+  var copyExampleBtn = document.getElementById("copyExampleJsonBtn");
+  var loadExampleBtn = document.getElementById("useExampleJsonBtn");
+  var modeToggle = document.getElementById("ttModeToggle");
+  var applyBtn = document.getElementById("applyTimetableBtn");
+  var settingsBtn = document.getElementById("settingsImportTimetableBtn");
+
+  if (guideEl && guideToggle) {
+    guideToggle.addEventListener("click", function () {
+      var isOpen = guideEl.classList.toggle("is-open");
+      guideToggle.setAttribute("aria-expanded", isOpen ? "true" : "false");
+    });
+  }
+
+  if (jsonInput) {
+    jsonInput.addEventListener("input", debounce(updateTimetablePreview, 180));
+  }
+
+  if (fileInput) {
+    fileInput.addEventListener("change", function (e) {
+      var file = e.target.files[0];
+      if (!file) return;
+      var reader = new FileReader();
+      reader.onload = function (evt) {
+        if (jsonInput) jsonInput.value = evt.target.result || "";
+        updateTimetablePreview();
+      };
+      reader.readAsText(file);
+      e.target.value = "";
+    });
+  }
+
+  if (copyPromptBtn) {
+    copyPromptBtn.addEventListener("click", function () {
+      copyTextWithFeedback(copyPromptBtn, buildTimetableLlmPrompt(), "Copy LLM Prompt");
+    });
+  }
+
+  if (copyExampleBtn) {
+    copyExampleBtn.addEventListener("click", function () {
+      copyTextWithFeedback(copyExampleBtn, TIMETABLE_EXAMPLE_JSON, "Copy Example JSON");
+    });
+  }
+
+  if (loadExampleBtn && jsonInput) {
+    loadExampleBtn.addEventListener("click", function () {
+      jsonInput.value = TIMETABLE_EXAMPLE_JSON;
+      updateTimetablePreview();
+    });
+  }
+
+  if (modeToggle) {
+    Array.from(modeToggle.querySelectorAll("button")).forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        ttImportMode = btn.getAttribute("data-mode") === "merge" ? "merge" : "replace";
+        modeToggle.classList.toggle("is-merge", ttImportMode === "merge");
+        Array.from(modeToggle.querySelectorAll("button")).forEach(function (b) {
+          b.classList.toggle("active", b === btn);
+        });
+        updateTimetablePreview();
+      });
+    });
+  }
+
+  if (applyBtn) {
+    applyBtn.addEventListener("click", function () {
+      updateTimetablePreview();
+      if (!ttLastParsed || !ttLastParsed.ok) return;
+      applyTimetableImport(ttLastParsed, ttImportMode);
+      window.planJustImported = true;
+      if (jsonInput) jsonInput.value = "";
+      ttLastParsed = null;
+      closeSheets();
+      if (typeof window.switchToView === "function") {
+        var planActive = document.getElementById("viewPlan") && document.getElementById("viewPlan").classList.contains("active");
+        if (!planActive) window.switchToView("viewPlan");
+      }
+    });
+  }
+
+  if (settingsBtn) {
+    settingsBtn.addEventListener("click", openImportTimetableSheet);
+  }
+})();

@@ -37,7 +37,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
 <!-- Stylesheet -->
-<link rel="stylesheet" href="css/styles.css?v=3.4">
+<link rel="stylesheet" href="css/styles.css?v=3.6">
 </head>
 <body>
 <div id="app">
@@ -272,7 +272,11 @@
         <span>Import JSON Backup</span>
         <input type="file" id="importDataInput" accept=".json">
       </label>
-      <p style="font-size:11px; color:var(--text-faint); margin:0; text-align:center;">Importing will overwrite your current local data.</p>
+      <p style="font-size:11px; color:var(--text-faint); margin:0 0 12px; text-align:center;">Importing a backup overwrites all local data, including workout logs.</p>
+      <button class="data-action-btn" id="settingsImportTimetableBtn" style="margin-bottom:0;">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+        <span>Import Weekly Timetable JSON</span>
+      </button>
     </div>
   </div>
 
@@ -462,11 +466,77 @@
   </div>
 </div>
 
+<!-- Import weekly timetable JSON sheet -->
+<div class="sheet" id="importTimetableSheet">
+  <div class="sheet-handle"></div>
+  <div class="sheet-head">
+    <div>
+      <div class="sheet-title">Import Weekly Timetable</div>
+      <div class="sheet-sub">Paste JSON from an LLM or upload a .json file</div>
+    </div>
+    <button class="sheet-close" id="importTimetableClose" aria-label="Close sheet">
+      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+    </button>
+  </div>
+  <div class="sheet-body">
+    <div class="tt-guide is-open" id="ttFormatGuide">
+      <button type="button" class="tt-guide-summary" id="ttGuideToggle" aria-expanded="true" aria-controls="ttGuidePanel">
+        <span>JSON Format &amp; LLM Prompt Guide</span>
+        <svg class="tt-guide-chevron" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+      </button>
+      <div class="tt-guide-panel" id="ttGuidePanel">
+        <div class="tt-guide-inner">
+          <div class="tt-guide-body">
+            <p class="tt-guide-note">
+              Key each day by lowercase weekday name (<code>monday</code>–<code>sunday</code>) with a <code>label</code> and an <code>exercises</code> array. Built-in names match automatically; any new exercise can be a string or <code>{"name", "category"}</code> using: <strong>Chest</strong>, <strong>Back</strong>, <strong>Legs</strong>, <strong>Shoulders</strong>, <strong>Arms</strong>, <strong>Core</strong>, <strong>Cardio</strong>.
+            </p>
+            <div class="tt-guide-actions">
+              <button type="button" class="tt-mini-btn" id="copyLlmPromptBtn">Copy LLM Prompt</button>
+              <button type="button" class="tt-mini-btn" id="copyExampleJsonBtn">Copy Example JSON</button>
+              <button type="button" class="tt-mini-btn" id="useExampleJsonBtn">Load Example</button>
+            </div>
+            <pre class="tt-code-block" id="ttExampleCode"></pre>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="field" style="margin-top:12px;">
+      <div class="tt-input-head">
+        <label for="ttJsonInput" style="margin-bottom:0;">Timetable JSON</label>
+        <label class="tt-file-btn">
+          <span>Upload .json</span>
+          <input type="file" id="ttJsonFileInput" accept=".json,application/json">
+        </label>
+      </div>
+      <textarea id="ttJsonInput" class="tt-textarea" rows="7" spellcheck="false" placeholder='Paste JSON here, e.g. {"monday": {"label": "Push", "exercises": ["Barbell Bench Press"]}}'></textarea>
+    </div>
+
+    <div class="field">
+      <label>Import Mode</label>
+      <div class="unit-toggle tt-seg-toggle" id="ttModeToggle">
+        <div class="tt-seg-thumb" aria-hidden="true"></div>
+        <button type="button" class="active" data-mode="replace">Replace Full Week</button>
+        <button type="button" data-mode="merge">Update Listed Days Only</button>
+      </div>
+    </div>
+
+    <div class="tt-preview-wrap" id="ttPreviewWrap" aria-live="polite">
+      <div class="tt-preview-inner">
+        <div id="ttPreviewBox" class="tt-preview"></div>
+      </div>
+    </div>
+
+    <button type="button" class="primary-btn" id="applyTimetableBtn" disabled>Import Timetable</button>
+    <p class="tt-safe-note">Your logged sets, PRs, and profile are never overwritten.</p>
+  </div>
+</div>
+
 <!-- Application JavaScript Modules -->
-<script defer src="js/data.js?v=3.4"></script>
-<script defer src="js/storage.js?v=3.4"></script>
-<script defer src="js/sheets.js?v=3.4"></script>
-<script defer src="js/views.js?v=3.4"></script>
-<script defer src="js/app.js?v=3.4"></script>
+<script defer src="js/data.js?v=3.6"></script>
+<script defer src="js/storage.js?v=3.6"></script>
+<script defer src="js/sheets.js?v=3.6"></script>
+<script defer src="js/views.js?v=3.6"></script>
+<script defer src="js/app.js?v=3.6"></script>
 </body>
 </html>

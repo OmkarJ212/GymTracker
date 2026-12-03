@@ -115,7 +115,7 @@ function renderTodayView() {
             '<tr><td class="s-idx">Set ' +
             (idx + 1) +
             '</td><td class="s-val">' +
-            setDesc +
+            escapeHtml(setDesc) +
             "</td></tr>";
         });
         cardHtml += "</table>";
@@ -181,15 +181,57 @@ if (freestyleBtn) {
   };
 }
 
+function exportTimetableJson() {
+  var payload = JSON.stringify(buildTimetableExportObject(), null, 2);
+  var blob = new Blob([payload], { type: "application/json" });
+  var blobUrl = URL.createObjectURL(blob);
+  var dlNode = document.createElement("a");
+  dlNode.setAttribute("href", blobUrl);
+  dlNode.setAttribute("download", "ironlog_timetable_" + todayStr() + ".json");
+  document.body.appendChild(dlNode);
+  dlNode.click();
+  dlNode.remove();
+  setTimeout(function () {
+    URL.revokeObjectURL(blobUrl);
+  }, 1000);
+}
+
 /* ---------------- Weekly Plan View ---------------- */
 function renderPlanView() {
   var planView = document.getElementById("viewPlan");
   var todayIdx = new Date().getDay();
+  var animateImport = !!window.planJustImported;
+  window.planJustImported = false;
   planView.innerHTML = "";
 
-  PLAN_DAY_ORDER.forEach(function (dayIdx) {
+  var toolbar = document.createElement("div");
+  toolbar.className = "plan-toolbar";
+  toolbar.innerHTML =
+    '<button type="button" class="plan-tool-btn plan-tool-btn-accent" id="planImportJsonBtn">' +
+    '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>' +
+    '<span>Import JSON Timetable</span>' +
+    "</button>" +
+    '<button type="button" class="plan-tool-btn" id="planExportJsonBtn">' +
+    '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>' +
+    '<span>Export JSON</span>' +
+    "</button>";
+  planView.appendChild(toolbar);
+
+  var importBtn = toolbar.querySelector("#planImportJsonBtn");
+  var exportBtn = toolbar.querySelector("#planExportJsonBtn");
+  if (importBtn) {
+    importBtn.addEventListener("click", openImportTimetableSheet);
+  }
+  if (exportBtn) {
+    exportBtn.addEventListener("click", exportTimetableJson);
+  }
+
+  PLAN_DAY_ORDER.forEach(function (dayIdx, orderIdx) {
     var card = document.createElement("div");
-    card.className = "day-card" + (dayIdx === todayIdx ? " is-today" : "");
+    card.className = "day-card" + (dayIdx === todayIdx ? " is-today" : "") + (animateImport ? " is-imported" : "");
+    if (animateImport) {
+      card.style.animationDelay = (orderIdx * 24) + "ms";
+    }
 
     var dateStr = getDateForDayIndex(dayIdx);
     var head = document.createElement("div");
@@ -314,9 +356,9 @@ function renderPlanView() {
             "</td><td>" +
             r.setsCount +
             '</td><td class="col-sets">' +
-            r.setsSummary +
+            escapeHtml(r.setsSummary) +
             '</td><td class="col-top">' +
-            r.top +
+            escapeHtml(r.top) +
             "</td></tr>";
         });
         tHtml += "</tbody></table>";
@@ -347,7 +389,6 @@ function renderAnalyticsView() {
   var now = new Date();
   var todayStart = getStartOfDay(now);
   var todayTime = todayStart.getTime();
-  var currentWeekStartTime = todayTime - 6 * 24 * 60 * 60 * 1000;
 
   var weeklyTonnage = 0;
   var max1RM = 0;
@@ -355,7 +396,7 @@ function renderAnalyticsView() {
 
   Object.keys(state.logs).forEach(function (exId) {
     var ex = exById(exId);
-    if (isCardio(ex)) return;
+    if (!ex || isCardio(ex)) return;
 
     var arr = state.logs[exId];
     if (!arr || !Array.isArray(arr)) return;
@@ -366,7 +407,7 @@ function renderAnalyticsView() {
       if (parts.length !== 3) return;
       var sessTime = new Date(parts[0], parts[1] - 1, parts[2]).getTime();
       var daysDiff = Math.round((todayTime - sessTime) / 86400000);
-      var isCurrentWeek = sessTime >= currentWeekStartTime;
+      var isCurrentWeek = daysDiff >= 0 && daysDiff < 7;
       var bucket = daysDiff >= 0 && daysDiff < 28 ? 3 - Math.floor(daysDiff / 7) : -1;
 
       sess.sets.forEach(function (set) {
@@ -444,6 +485,7 @@ function renderPRView() {
       var maxT = 0;
       var maxSpeed = 0;
       arr.forEach(function (sess) {
+        if (!sess || !Array.isArray(sess.sets)) return;
         sess.sets.forEach(function (s) {
           if ((s.t || 0) > maxT) {
             maxT = s.t;
@@ -461,6 +503,7 @@ function renderPRView() {
       var maxRepsBodyweight = 0;
 
       arr.forEach(function (sess) {
+        if (!sess || !Array.isArray(sess.sets)) return;
         sess.sets.forEach(function (s) {
           var wKg = toKg(s.w, s.unit);
           var r = parseInt(s.r, 10) || 0;
@@ -528,14 +571,14 @@ function renderPRView() {
   filtered.forEach(function (pr) {
     var div = document.createElement("div");
     div.className = "pr-card";
-    var bwHtml = pr.bwDisp ? '<div class="pr-bw">' + pr.bwDisp + "</div>" : "";
+    var bwHtml = pr.bwDisp ? '<div class="pr-bw">' + escapeHtml(pr.bwDisp) + "</div>" : "";
     div.innerHTML =
       '<div class="pr-details"><h4>' +
       escapeHtml(pr.ex.name) +
       "</h4><p>" +
       escapeHtml(pr.ex.cat) +
       '</p></div><div><div class="pr-value">' +
-      pr.disp +
+      escapeHtml(pr.disp) +
       "</div>" +
       bwHtml +
       "</div>";
@@ -613,7 +656,7 @@ function renderLibraryView() {
         '<button class="btn-watch-lib" title="Watch Form Tutorial" aria-label="Watch Form Tutorial"><svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg></button>';
       if (ex.id.indexOf("custom-") === 0) {
         actionHtml +=
-          '<button class="del-custom" data-id="' + ex.id + '" title="Delete" aria-label="Delete"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg></button>';
+          '<button class="del-custom" data-id="' + escapeHtml(ex.id) + '" title="Delete" aria-label="Delete"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg></button>';
       }
       actionHtml += "</div>";
 
@@ -748,7 +791,9 @@ document.getElementById("exportDataBtn").addEventListener("click", function () {
   document.body.appendChild(dlNode);
   dlNode.click();
   dlNode.remove();
-  URL.revokeObjectURL(blobUrl);
+  setTimeout(function () {
+    URL.revokeObjectURL(blobUrl);
+  }, 1000);
 });
 
 document.getElementById("importDataInput").addEventListener("change", function (e) {
@@ -758,17 +803,8 @@ document.getElementById("importDataInput").addEventListener("change", function (
   reader.onload = function (evt) {
     try {
       var importedState = JSON.parse(evt.target.result);
-      if (importedState && importedState.logs) {
-        state = importedState;
-        if (!state.customExercises || !Array.isArray(state.customExercises))
-          state.customExercises = [];
-        if (!state.logs || typeof state.logs !== "object") state.logs = {};
-        if (!state.weeklyPlan) state.weeklyPlan = { 0: [], 1: [], 2: [], 3: [], 4: [], 5: [], 6: [] };
-        if (!state.dayLabels) state.dayLabels = { 0: "", 1: "", 2: "", 3: "", 4: "", 5: "", 6: "" };
-        if (!state.profile) state.profile = { name: "", weight: "" };
-        if (!state.videoOverrides) state.videoOverrides = {};
-        if (!state.unit) state.unit = "kg";
-        if (!state.theme || !THEMES[state.theme]) state.theme = DEFAULT_THEME;
+      if (isPlainObject(importedState) && isPlainObject(importedState.logs)) {
+        state = sanitizeState(importedState);
 
         invalidateExCache();
         forceSave();

@@ -1,1 +1,13 @@
-{}
+{
+  "0": "story.mjs",
+  "1": "storage.js",
+  "2": "sheets.js",
+  "3": "manifest.json",
+  "4": "snapshot.mjs",
+  "5": "setupSheetDrag",
+  "6": "views.js",
+  "7": "interface",
+  "8": "app.js",
+  "9": "sw.js",
+  "10": "data.js"
+}

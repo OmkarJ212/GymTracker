@@ -1,23 +1,61 @@
 {
   "communities": {
     "0": [
+      "ref_node_child_process",
+      "ref_node_http",
+      "unslop_skills_unslop_scripts_story",
+      "unslop_skills_unslop_scripts_story_args",
+      "unslop_skills_unslop_scripts_story_browserkit",
+      "unslop_skills_unslop_scripts_story_chrome",
+      "unslop_skills_unslop_scripts_story_file",
+      "unslop_skills_unslop_scripts_story_frames",
+      "unslop_skills_unslop_scripts_story_framex_0_framey_0_framewidth_960",
+      "unslop_skills_unslop_scripts_story_html",
+      "unslop_skills_unslop_scripts_story_input_out",
+      "unslop_skills_unslop_scripts_story_kindof",
+      "unslop_skills_unslop_scripts_story_meta",
+      "unslop_skills_unslop_scripts_story_padleft",
+      "unslop_skills_unslop_scripts_story_padtop",
+      "unslop_skills_unslop_scripts_story_pageheight",
+      "unslop_skills_unslop_scripts_story_pagewidth",
+      "unslop_skills_unslop_scripts_story_play",
+      "unslop_skills_unslop_scripts_story_root",
+      "unslop_skills_unslop_scripts_story_server",
+      "unslop_skills_unslop_scripts_story_sleep",
+      "unslop_skills_unslop_scripts_story_steps",
+      "unslop_skills_unslop_scripts_story_types",
+      "unslop_skills_unslop_scripts_story_wide"
+    ],
+    "1": [
       "js_storage",
+      "js_storage_allexercises",
       "js_storage_applytheme",
+      "js_storage_besthistoricalweightfor",
       "js_storage_debounce",
       "js_storage_escapehtml",
+      "js_storage_exbyid",
       "js_storage_fmtdateshort",
       "js_storage_forcesave",
       "js_storage_fromkg",
       "js_storage_getdatefordayindex",
       "js_storage_getstartofday",
+      "js_storage_invalidateexcache",
+      "js_storage_invalidateprmemo",
       "js_storage_iscardio",
+      "js_storage_isplainobject",
       "js_storage_loadstate",
       "js_storage_round1",
-      "js_storage_save"
+      "js_storage_sanitizestate",
+      "js_storage_save",
+      "js_storage_todaystr",
+      "js_storage_tokg"
     ],
-    "1": [
+    "2": [
       "js_sheets",
+      "js_sheets_closesheets",
+      "js_sheets_closevideosheet",
       "js_sheets_getyoutubeembedurl",
+      "js_sheets_handlesavenewexercise",
       "js_sheets_opendetail",
       "js_sheets_openpicker",
       "js_sheets_opensheet",
@@ -29,7 +67,7 @@
       "js_sheets_synccommittedtostorage",
       "js_sheets_updatevideoplayerstate"
     ],
-    "2": [
+    "3": [
       "manifest",
       "manifest_background_color",
       "manifest_display",
@@ -41,18 +79,28 @@
       "manifest_start_url",
       "manifest_theme_color"
     ],
-    "3": [
-      "js_sheets_closesheets",
-      "js_sheets_closevideosheet",
-      "js_sheets_handlesavenewexercise",
+    "4": [
+      "ref_node_fs",
+      "ref_node_module",
+      "ref_node_path",
+      "unslop_skills_unslop_scripts_snapshot",
+      "unslop_skills_unslop_scripts_snapshot_args",
+      "unslop_skills_unslop_scripts_snapshot_browserkit",
+      "unslop_skills_unslop_scripts_snapshot_chrome",
+      "unslop_skills_unslop_scripts_snapshot_flag",
+      "unslop_skills_unslop_scripts_snapshot_url_out_label"
+    ],
+    "5": [
       "js_sheets_setupsheetdrag",
       "js_sheets_setupsheetdrag_end",
       "js_sheets_setupsheetdrag_move",
       "js_sheets_setupsheetdrag_onmousemove",
       "js_sheets_setupsheetdrag_onmouseup",
+      "js_sheets_setupsheetdrag_ontouchend",
+      "js_sheets_setupsheetdrag_ontouchmove",
       "js_sheets_setupsheetdrag_start"
     ],
-    "4": [
+    "6": [
       "js_views",
       "js_views_refreshviews",
       "js_views_renderanalyticsview",
@@ -62,22 +110,16 @@
       "js_views_rendersettingsview",
       "js_views_rendertodayview"
     ],
-    "5": [
-      "js_storage_besthistoricalweightfor",
-      "js_storage_todaystr",
-      "js_storage_tokg"
-    ],
-    "6": [
-      "js_app",
-      "js_app_switchview"
-    ],
     "7": [
-      "js_storage_allexercises",
-      "js_storage_exbyid"
+      "unslop_skills_unslop_agents_openai",
+      "unslop_skills_unslop_agents_openai_interface",
+      "unslop_skills_unslop_agents_openai_interface_default_prompt",
+      "unslop_skills_unslop_agents_openai_interface_display_name",
+      "unslop_skills_unslop_agents_openai_interface_short_description"
     ],
     "8": [
-      "js_storage_invalidateexcache",
-      "js_storage_invalidateprmemo"
+      "js_app",
+      "js_app_switchview"
     ],
     "9": [
       "sw",
@@ -88,19 +130,24 @@
     ]
   },
   "cohesion": {
-    "0": 0.15384615384615385,
-    "1": 0.36363636363636365,
-    "2": 0.2,
-    "3": 0.3333333333333333,
-    "4": 0.4642857142857143,
-    "5": 0.6666666666666666,
-    "6": 1.0,
-    "7": 1.0,
+    "0": 0.08333333333333333,
+    "1": 0.12121212121212122,
+    "2": 0.2761904761904762,
+    "3": 0.2,
+    "4": 0.2222222222222222,
+    "5": 0.4642857142857143,
+    "6": 0.4642857142857143,
+    "7": 0.4,
     "8": 1.0,
     "9": 1.0,
     "10": 1.0
   },
   "gods": [
+    {
+      "id": "js_sheets_setupsheetdrag",
+      "label": "setupSheetDrag()",
+      "degree": 8
+    },
     {
       "id": "js_views_refreshviews",
       "label": "refreshViews()",
@@ -117,14 +164,19 @@
       "degree": 6
     },
     {
-      "id": "js_sheets_setupsheetdrag",
-      "label": "setupSheetDrag()",
-      "degree": 6
-    },
-    {
       "id": "js_sheets_renderpickerlist",
       "label": "renderPickerList()",
       "degree": 5
+    },
+    {
+      "id": "js_sheets_setupsheetdrag_end",
+      "label": "end()",
+      "degree": 5
+    },
+    {
+      "id": "js_sheets_closesheets",
+      "label": "closeSheets()",
+      "degree": 4
     },
     {
       "id": "js_sheets_opensheet",
@@ -140,29 +192,46 @@
       "id": "js_sheets_renderprbanner",
       "label": "renderPRBanner()",
       "degree": 4
-    },
-    {
-      "id": "js_sheets_closesheets",
-      "label": "closeSheets()",
-      "degree": 4
-    },
-    {
-      "id": "js_sheets_setupsheetdrag_end",
-      "label": "end()",
-      "degree": 4
     }
   ],
-  "surprises": [],
+  "surprises": [
+    {
+      "source": "end()",
+      "target": "closeSheets()",
+      "source_files": [
+        "js/sheets.js",
+        "js/sheets.js"
+      ],
+      "confidence": "EXTRACTED",
+      "relation": "calls",
+      "note": "Bridges community 2 → community 5"
+    }
+  ],
   "questions": [
     {
       "type": "bridge_node",
-      "question": "Why does `setupSheetDrag()` connect `Community 3` to `Community 1`?",
-      "why": "High betweenness centrality (0.034) - this node is a cross-community bridge."
+      "question": "Why does `setupSheetDrag()` connect `setupSheetDrag` to `sheets.js`?",
+      "why": "High betweenness centrality (0.018) - this node is a cross-community bridge."
     },
     {
       "type": "verify_inferred",
-      "question": "Are the 3 inferred relationships involving `setupSheetDrag()` (e.g. with `end()` and `onMouseMove()`) actually correct?",
-      "why": "`setupSheetDrag()` has 3 INFERRED edges - model-reasoned connections that need verification."
+      "question": "Are the 4 inferred relationships involving `setupSheetDrag()` (e.g. with `onMouseMove()` and `onMouseUp()`) actually correct?",
+      "why": "`setupSheetDrag()` has 4 INFERRED edges - model-reasoned connections that need verification."
+    },
+    {
+      "type": "low_cohesion",
+      "question": "Should `story.mjs` be split into smaller, more focused modules?",
+      "why": "Cohesion score 0.08333333333333333 - nodes in this community are weakly interconnected."
+    },
+    {
+      "type": "bridge_node",
+      "question": "Why does `end()` connect `setupSheetDrag` to `sheets.js`?",
+      "why": "High betweenness centrality (0.002) - this node is a cross-community bridge."
+    },
+    {
+      "type": "low_cohesion",
+      "question": "Should `storage.js` be split into smaller, more focused modules?",
+      "why": "Cohesion score 0.12121212121212122 - nodes in this community are weakly interconnected."
     }
   ]
 }
