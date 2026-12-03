@@ -11,6 +11,7 @@ var importTimetableSheet = document.getElementById("importTimetableSheet");
 
 var currentEx = null;
 var currentLogDate = todayStr();
+var currentPlanTarget = null;
 var committedSets = [];
 var stagingInputs = { w: "", r: "", t: "", s: "", g: "" };
 var currentVideoEx = null;
@@ -113,10 +114,17 @@ function renderUnitToggle() {
 function openDetail(ex, targetDate) {
   currentEx = ex;
   currentLogDate = targetDate || todayStr();
+  var targetDayIdx = new Date(currentLogDate + "T00:00:00").getDay();
+  currentPlanTarget = !isNaN(targetDayIdx) ? findPlanEntry(targetDayIdx, ex.id) : null;
+  var planTargetStr = currentPlanTarget ? formatPlanTarget(currentPlanTarget) : "";
+
   document.getElementById("detailName").textContent = ex.name;
   var isToday = currentLogDate === todayStr();
   document.getElementById("detailSub").textContent =
-    ex.cat + " · " + (isToday ? "Today's Log" : "Logging for " + fmtDateShort(currentLogDate));
+    ex.cat +
+    " · " +
+    (isToday ? "Today's Log" : "Logging for " + fmtDateShort(currentLogDate)) +
+    (planTargetStr ? " · Target: " + planTargetStr : "");
 
   var cardio = isCardio(currentEx);
   unitToggle.style.display = cardio ? "none" : "flex";
@@ -257,7 +265,10 @@ function renderSetsUI() {
     setsWrap.appendChild(row);
   });
 
-  newSetBoxTitle.textContent = "Log Set #" + (committedSets.length + 1);
+  newSetBoxTitle.textContent =
+    "Log Set #" +
+    (committedSets.length + 1) +
+    (currentPlanTarget && currentPlanTarget.sets ? " of " + currentPlanTarget.sets : "");
   newSetFields.innerHTML = "";
   var stagingRow = document.createElement("div");
   stagingRow.className = "set-row";
@@ -287,13 +298,16 @@ function renderSetsUI() {
     });
   } else {
     stagingRow.style.gridTemplateColumns = "1fr 1fr";
+    var repsPlaceholder = currentPlanTarget && currentPlanTarget.reps ? currentPlanTarget.reps : "10";
     stagingRow.innerHTML =
       '<div class="set-field"><label>Weight (' +
       escapeHtml(state.unit) +
       ')*</label><input type="number" min="0" id="stageWeight" inputmode="decimal" step="0.5" placeholder="60" value="' +
       escapeHtml(stagingInputs.w) +
       '"/></div>' +
-      '<div class="set-field"><label>Reps*</label><input type="number" min="1" id="stageReps" inputmode="numeric" placeholder="10" value="' +
+      '<div class="set-field"><label>Reps*</label><input type="number" min="1" id="stageReps" inputmode="numeric" placeholder="' +
+      escapeHtml(repsPlaceholder) +
+      '" value="' +
       escapeHtml(stagingInputs.r) +
       '"/></div>';
     newSetFields.appendChild(stagingRow);
@@ -568,12 +582,18 @@ function renderPickerList(term) {
     return !t || ex.name.toLowerCase().indexOf(t) > -1;
   });
   pickerList.innerHTML = "";
-  var current = state.weeklyPlan[pickerDayIdx] || [];
 
   items.forEach(function (ex) {
+    var rowWrap = document.createElement("div");
+    rowWrap.className = "picker-item-wrap";
+
     var row = document.createElement("div");
     row.className = "picker-row";
-    var on = current.indexOf(ex.id) > -1;
+    var existingEntry = !isFreestylePick ? findPlanEntry(pickerDayIdx, ex.id) : null;
+    if (typeof existingEntry === "string") {
+      existingEntry = normalizePlanEntry(existingEntry);
+    }
+    var on = !!existingEntry;
 
     row.innerHTML =
       "<div><div class=\"pname\">" +
@@ -597,15 +617,100 @@ function renderPickerList(term) {
       } else {
         var arr =
           state.weeklyPlan[pickerDayIdx] || (state.weeklyPlan[pickerDayIdx] = []);
-        var pos = arr.indexOf(ex.id);
+        var pos = -1;
+        for (var i = 0; i < arr.length; i++) {
+          if (planEntryId(arr[i]) === ex.id) {
+            pos = i;
+            break;
+          }
+        }
         if (pos > -1) arr.splice(pos, 1);
-        else arr.push(ex.id);
+        else arr.push({ id: ex.id, sets: null, reps: null });
         forceSave();
         renderPickerList(pickerSearch.value);
         refreshViews();
       }
     });
-    pickerList.appendChild(row);
+    rowWrap.appendChild(row);
+
+    if (on && !isFreestylePick) {
+      var targetBar = document.createElement("div");
+      targetBar.className = "picker-target-bar";
+
+      var lbl = document.createElement("span");
+      lbl.className = "picker-target-lbl";
+      lbl.textContent = "Target";
+
+      var setsIn = document.createElement("input");
+      setsIn.type = "number";
+      setsIn.min = "1";
+      setsIn.max = "99";
+      setsIn.inputMode = "numeric";
+      setsIn.className = "plan-target-input plan-sets-input";
+      setsIn.placeholder = "Sets";
+      setsIn.setAttribute("aria-label", "Planned sets for " + ex.name);
+      setsIn.value = existingEntry.sets !== null && existingEntry.sets !== undefined ? String(existingEntry.sets) : "";
+
+      var sep = document.createElement("span");
+      sep.className = "plan-target-sep";
+      sep.textContent = "×";
+
+      var repsIn = document.createElement("input");
+      repsIn.type = "text";
+      repsIn.maxLength = 24;
+      repsIn.className = "plan-target-input plan-reps-input";
+      repsIn.placeholder = isCardio(ex) ? "Duration" : "Reps";
+      repsIn.setAttribute("aria-label", "Planned reps for " + ex.name);
+      repsIn.value = existingEntry.reps !== null && existingEntry.reps !== undefined ? String(existingEntry.reps) : "";
+
+      [targetBar, setsIn, repsIn].forEach(function (el) {
+        el.addEventListener("click", function (ev) { ev.stopPropagation(); });
+        el.addEventListener("mousedown", function (ev) { ev.stopPropagation(); });
+        el.addEventListener("touchstart", function (ev) { ev.stopPropagation(); }, { passive: true });
+      });
+
+      setsIn.addEventListener("input", function () {
+        var target = findPlanEntry(pickerDayIdx, ex.id);
+        if (target && typeof target === "object") {
+          target.sets = normalizePlanSets(setsIn.value);
+          save();
+        }
+      });
+      setsIn.addEventListener("blur", function () {
+        var target = findPlanEntry(pickerDayIdx, ex.id);
+        if (target && typeof target === "object") {
+          target.sets = normalizePlanSets(setsIn.value);
+          setsIn.value = target.sets !== null ? String(target.sets) : "";
+          forceSave();
+          refreshViews();
+        }
+      });
+
+      repsIn.addEventListener("input", function () {
+        var target = findPlanEntry(pickerDayIdx, ex.id);
+        if (target && typeof target === "object") {
+          target.reps = normalizePlanReps(repsIn.value);
+          save();
+        }
+      });
+      repsIn.addEventListener("blur", function () {
+        var target = findPlanEntry(pickerDayIdx, ex.id);
+        if (target && typeof target === "object") {
+          target.reps = normalizePlanReps(repsIn.value);
+          repsIn.value = target.reps !== null ? target.reps : "";
+          forceSave();
+          refreshViews();
+        }
+      });
+
+      targetBar.appendChild(lbl);
+      targetBar.appendChild(setsIn);
+      targetBar.appendChild(sep);
+      targetBar.appendChild(repsIn);
+      rowWrap.appendChild(targetBar);
+    }
+
+    pickerList.appendChild(rowWrap);
   });
 }
 
@@ -855,7 +960,7 @@ function updateTimetablePreview() {
     if (!info.present && ttImportMode === "merge") continue;
     var dayName = DAY_NAMES_FULL[d].slice(0, 3);
     var lblPart = info.label ? " · " + escapeHtml(info.label) : "";
-    var countPart = info.ids.length ? info.ids.length + " ex" : "Rest";
+    var countPart = info.entries.length ? info.entries.length + " ex" : "Rest";
     summaryLines.push('<span class="tt-day-pill">' + dayName + lblPart + " (" + countPart + ")</span>");
   }
 
@@ -874,6 +979,11 @@ function updateTimetablePreview() {
       "</div>";
   }
 
+  var setsSummary =
+    res.totalPlannedSets > 0
+      ? " · " + res.totalPlannedSets + " set" + (res.totalPlannedSets === 1 ? "" : "s")
+      : "";
+
   previewBox.innerHTML =
     '<div class="tt-preview-title">Ready to import: ' +
     res.activeDays +
@@ -883,6 +993,7 @@ function updateTimetablePreview() {
     res.totalExercises +
     " exercise" +
     (res.totalExercises === 1 ? "" : "s") +
+    setsSummary +
     "</div>" +
     '<div class="tt-day-pills">' +
     summaryLines.join("") +

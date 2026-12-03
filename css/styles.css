@@ -2035,3 +2035,111 @@ header {
     animation: none;
   }
 }
+
+/* Planned exercise rows with inline Sets x Reps */
+.today-target-pill {
+  color: var(--accent);
+  font-weight: 700;
+}
+.day-plan-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.day-plan-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 7px 8px 7px 11px;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.day-plan-row:focus-within {
+  border-color: var(--accent-dim);
+}
+.day-plan-ex-btn {
+  flex: 1;
+  min-width: 0;
+  background: none;
+  border: none;
+  padding: 3px 0;
+  text-align: left;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  line-height: 1.3;
+  white-space: normal;
+  word-break: break-word;
+}
+.day-plan-ex-btn:active {
+  opacity: 0.7;
+}
+.day-plan-targets {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: 0 0 auto;
+}
+.plan-target-input {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+  padding: 5px 6px;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.plan-target-input::placeholder {
+  color: var(--text-faint);
+  font-weight: 600;
+}
+.plan-target-input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-subtle);
+}
+.plan-sets-input {
+  width: 46px;
+  -moz-appearance: textfield;
+}
+.plan-sets-input::-webkit-outer-spin-button,
+.plan-sets-input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.plan-reps-input {
+  width: 62px;
+}
+.plan-target-sep {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-faint);
+  user-select: none;
+}
+
+.picker-item-wrap {
+  border-bottom: 1px solid var(--border);
+}
+.picker-item-wrap .picker-row {
+  border-bottom: none;
+}
+.picker-target-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 4px 10px;
+}
+.picker-target-lbl {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-faint);
+  margin-right: auto;
+}

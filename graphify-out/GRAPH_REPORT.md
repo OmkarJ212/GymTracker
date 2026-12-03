@@ -1,17 +1,17 @@
 # Graph Report - GYMTRACKER  (2026-12-03)
 
 ## Corpus Check
-- 11 files · ~32,772 words
+- 11 files · ~34,473 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 5 file(s) not represented in the graph (top: (none) 4, .cff 1)
 
 ## Summary
-- 120 nodes · 165 edges · 11 communities (8 shown, 3 thin omitted)
+- 127 nodes · 181 edges · 14 communities (11 shown, 3 thin omitted)
 - Extraction: 93% EXTRACTED · 7% INFERRED · 0% AMBIGUOUS · INFERRED: 12 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `154a7658`
+- Built from commit: `f1f7634c`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -25,18 +25,21 @@
 - views.js
 - interface
 - sw.js
+- resolveExerciseItem
+- applyTimetableImport
+- allExercises
 
 ## God Nodes (most connected - your core abstractions)
 1. `setupSheetDrag()` - 8 edges
-2. `refreshViews()` - 7 edges
-3. `openDetail()` - 6 edges
-4. `renderSetsUI()` - 6 edges
-5. `openSheet()` - 5 edges
-6. `renderPickerList()` - 5 edges
-7. `end()` - 5 edges
-8. `parseTimetableJson()` - 5 edges
-9. `closeSheets()` - 4 edges
-10. `renderPRBanner()` - 4 edges
+2. `resolveExerciseItem()` - 7 edges
+3. `refreshViews()` - 7 edges
+4. `openDetail()` - 6 edges
+5. `renderSetsUI()` - 6 edges
+6. `normalizePlanEntry()` - 6 edges
+7. `parseTimetableJson()` - 6 edges
+8. `openSheet()` - 5 edges
+9. `renderPickerList()` - 5 edges
+10. `end()` - 5 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `renderPlanView()` --indirect_call--> `openImportTimetableSheet()`  [INFERRED]
@@ -45,15 +48,15 @@
 ## Import Cycles
 - None detected.
 
-## Communities (11 total, 3 thin omitted)
+## Communities (14 total, 3 thin omitted)
 
 ### Community 0 - "story.mjs"
 Cohesion: 0.08
 Nodes (17): args, chrome, file, frames, [frameX = 0, frameY = 0, frameWidth = 960], html, [input, out], padLeft (+9 more)
 
 ### Community 1 - "storage.js"
-Cohesion: 0.10
-Nodes (19): allExercises(), applyTimetableImport(), bestHistoricalWeightFor(), buildTimetableExportObject(), exById(), forceSave(), invalidateExCache(), invalidatePrMemo() (+11 more)
+Cohesion: 0.14
+Nodes (5): bestHistoricalWeightFor(), findPlanEntry(), planEntryId(), todayStr(), toKg()
 
 ### Community 2 - "sheets.js"
 Cohesion: 0.24
@@ -79,6 +82,18 @@ Nodes (8): exportTimetableJson(), refreshViews(), renderAnalyticsView(), renderL
 Cohesion: 0.40
 Nodes (4): interface, default_prompt, display_name, short_description
 
+### Community 11 - "resolveExerciseItem"
+Cohesion: 0.24
+Nodes (12): isPlainObject(), loadState(), makeCustomExerciseId(), normalizeExerciseCategory(), normalizePlanEntry(), normalizePlanReps(), normalizePlanSets(), parseTimetableJson() (+4 more)
+
+### Community 12 - "applyTimetableImport"
+Cohesion: 0.40
+Nodes (5): applyTimetableImport(), forceSave(), invalidateExCache(), invalidatePrMemo(), save()
+
+### Community 13 - "allExercises"
+Cohesion: 0.67
+Nodes (3): allExercises(), buildTimetableExportObject(), exById()
+
 ## Knowledge Gaps
 - **3 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
@@ -86,14 +101,14 @@ Nodes (4): interface, default_prompt, display_name, short_description
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `openImportTimetableSheet()` connect `sheets.js` to `views.js`?**
-  _High betweenness centrality (0.035) - this node is a cross-community bridge._
+  _High betweenness centrality (0.031) - this node is a cross-community bridge._
 - **Are the 4 inferred relationships involving `setupSheetDrag()` (e.g. with `onMouseMove()` and `onMouseUp()`) actually correct?**
   _`setupSheetDrag()` has 4 INFERRED edges - model-reasoned connections that need verification._
 - **Should `story.mjs` be split into smaller, more focused modules?**
   _Cohesion score 0.08333333333333333 - nodes in this community are weakly interconnected._
 - **Why does `renderPlanView()` connect `views.js` to `sheets.js`?**
-  _High betweenness centrality (0.032) - this node is a cross-community bridge._
+  _High betweenness centrality (0.029) - this node is a cross-community bridge._
 - **Should `storage.js` be split into smaller, more focused modules?**
-  _Cohesion score 0.10344827586206896 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.13970588235294118 - nodes in this community are weakly interconnected._
 - **Why does `setupSheetDrag()` connect `setupSheetDrag` to `sheets.js`?**
-  _High betweenness centrality (0.027) - this node is a cross-community bridge._
+  _High betweenness centrality (0.024) - this node is a cross-community bridge._

@@ -30,6 +30,79 @@ function isPlainObject(v) {
 
 var UNSAFE_KEYS = { __proto__: true, constructor: true, prototype: true };
 
+function normalizePlanSets(raw) {
+  if (raw === null || raw === undefined || raw === "") return null;
+  var n = typeof raw === "number" ? raw : parseInt(String(raw).trim(), 10);
+  if (!isFinite(n) || n <= 0) return null;
+  return Math.min(99, Math.round(n));
+}
+
+function normalizePlanReps(raw) {
+  if (raw === null || raw === undefined) return null;
+  if (typeof raw === "number") {
+    if (!isFinite(raw) || raw <= 0) return null;
+    return String(Math.round(raw));
+  }
+  if (typeof raw === "string") {
+    var s = raw.trim().replace(/[–—]/g, "-");
+    if (!s || /^0+$/.test(s) || /^-/.test(s)) return null;
+    return s.slice(0, 24);
+  }
+  return null;
+}
+
+function normalizePlanEntry(raw) {
+  if (typeof raw === "string") {
+    var sId = raw.trim();
+    if (!sId || UNSAFE_KEYS[sId]) return null;
+    return { id: sId, sets: null, reps: null };
+  }
+  if (isPlainObject(raw) && typeof raw.id === "string") {
+    var oId = raw.id.trim();
+    if (!oId || UNSAFE_KEYS[oId]) return null;
+    return {
+      id: oId,
+      sets: normalizePlanSets(raw.sets !== undefined ? raw.sets : raw.targetSets),
+      reps: normalizePlanReps(
+        raw.reps !== undefined
+          ? raw.reps
+          : raw.targetReps !== undefined
+            ? raw.targetReps
+            : raw.repRange
+      )
+    };
+  }
+  return null;
+}
+
+function planEntryId(entry) {
+  if (typeof entry === "string") return entry;
+  return entry && typeof entry.id === "string" ? entry.id : "";
+}
+
+function findPlanEntry(dayIdx, exId) {
+  var list = state.weeklyPlan[dayIdx] || [];
+  for (var i = 0; i < list.length; i++) {
+    if (planEntryId(list[i]) === exId) {
+      if (typeof list[i] === "string") {
+        list[i] = { id: exId, sets: null, reps: null };
+      }
+      return list[i];
+    }
+  }
+  return null;
+}
+
+function formatPlanTarget(entry) {
+  if (!entry || typeof entry === "string") return "";
+  var hasSets = typeof entry.sets === "number" && entry.sets > 0;
+  var hasReps = typeof entry.reps === "string" && entry.reps.length > 0;
+  if (hasSets && hasReps) return entry.sets + " × " + entry.reps;
+  if (hasSets) return entry.sets + (entry.sets === 1 ? " set" : " sets");
+  if (hasReps) return entry.reps + (/^\d+(-\d+)?$/.test(entry.reps) ? " reps" : "");
+  return "";
+}
+
 function sanitizeState(raw) {
   var defaultTheme = typeof DEFAULT_THEME !== "undefined" ? DEFAULT_THEME : "nike-volt";
   var src = isPlainObject(raw) ? raw : {};
@@ -85,9 +158,16 @@ function sanitizeState(raw) {
   if (isPlainObject(src.weeklyPlan)) {
     for (var d = 0; d <= 6; d++) {
       if (Array.isArray(src.weeklyPlan[d])) {
-        weeklyPlan[d] = src.weeklyPlan[d].filter(function (id) {
-          return typeof id === "string" && id.length > 0;
-        });
+        var seenDayIds = {};
+        var cleanDay = [];
+        for (var pIdx = 0; pIdx < src.weeklyPlan[d].length; pIdx++) {
+          var normEntry = normalizePlanEntry(src.weeklyPlan[d][pIdx]);
+          if (normEntry && !seenDayIds[normEntry.id]) {
+            seenDayIds[normEntry.id] = true;
+            cleanDay.push(normEntry);
+          }
+        }
+        weeklyPlan[d] = cleanDay;
       }
     }
   }
@@ -433,40 +513,95 @@ function parseTimetableJson(rawText) {
     var rawName = "";
     var rawId = "";
     var rawCat = "";
+    var rawSets = null;
+    var rawReps = null;
 
     if (typeof item === "string") {
       rawName = item.trim();
       rawId = rawName;
     } else if (isPlainObject(item)) {
       rawId = typeof item.id === "string" ? item.id.trim() : "";
-      rawName = typeof item.name === "string" ? item.name.trim() : (typeof item.exercise === "string" ? item.exercise.trim() : "");
-      rawCat = typeof item.category === "string" ? item.category : (typeof item.cat === "string" ? item.cat : "");
+      rawName =
+        typeof item.name === "string"
+          ? item.name.trim()
+          : typeof item.exercise === "string"
+            ? item.exercise.trim()
+            : "";
+      rawCat = typeof item.category === "string" ? item.category : typeof item.cat === "string" ? item.cat : "";
+      rawSets = normalizePlanSets(item.sets !== undefined ? item.sets : item.targetSets);
+      rawReps = normalizePlanReps(
+        item.reps !== undefined
+          ? item.reps
+          : item.targetReps !== undefined
+            ? item.targetReps
+            : item.repRange
+      );
     } else {
       return null;
     }
 
-    if (!rawId && !rawName) return null;
+    if ((!rawId && !rawName) || UNSAFE_KEYS[rawId] || UNSAFE_KEYS[rawName]) return null;
 
-    if (rawId && byId[rawId]) return byId[rawId];
-    var nameKey = (rawName || rawId).toLowerCase();
-    if (byName[nameKey]) return byName[nameKey];
-    if (pendingByName[nameKey]) return pendingByName[nameKey];
+    var exObj = null;
+    if (rawId && byId[rawId]) {
+      exObj = byId[rawId];
+    } else {
+      var nameKey = (rawName || rawId).toLowerCase();
+      if (byName[nameKey]) {
+        exObj = byName[nameKey];
+      } else if (pendingByName[nameKey]) {
+        exObj = pendingByName[nameKey];
+        if (rawCat && !exObj._explicitCat) {
+          exObj.cat = normalizeExerciseCategory(rawCat, exObj.name);
+          exObj._explicitCat = true;
+        }
+      } else {
+        var finalName = rawName || rawId;
+        var cat = normalizeExerciseCategory(rawCat, finalName);
+        exObj = {
+          id: makeCustomExerciseId(finalName, usedIds),
+          name: finalName,
+          cat: cat,
+          _explicitCat: !!rawCat.trim()
+        };
+        pendingByName[nameKey] = exObj;
+        newExercises.push(exObj);
+      }
+    }
 
-    var finalName = rawName || rawId;
-    var cat = normalizeExerciseCategory(rawCat, finalName);
-    var newEx = {
-      id: makeCustomExerciseId(finalName, usedIds),
-      name: finalName,
-      cat: cat
+    return {
+      ex: exObj,
+      sets: rawSets,
+      reps: rawReps
     };
-    pendingByName[nameKey] = newEx;
-    newExercises.push(newEx);
-    return newEx;
+  }
+
+  function populateDayEntries(dayObj, exList) {
+    var seenById = {};
+    for (var ei = 0; ei < exList.length; ei++) {
+      var resolved = resolveExerciseItem(exList[ei]);
+      if (!resolved) continue;
+      var exId = resolved.ex.id;
+      if (seenById[exId]) {
+        var existingEntry = seenById[exId];
+        if (existingEntry.sets === null && resolved.sets !== null) existingEntry.sets = resolved.sets;
+        if (existingEntry.reps === null && resolved.reps !== null) existingEntry.reps = resolved.reps;
+      } else {
+        var entry = {
+          id: exId,
+          name: resolved.ex.name,
+          sets: resolved.sets,
+          reps: resolved.reps
+        };
+        seenById[exId] = entry;
+        dayObj.entries.push(entry);
+      }
+    }
   }
 
   var days = {};
   for (var d = 0; d <= 6; d++) {
-    days[d] = { present: false, label: "", ids: [], names: [] };
+    days[d] = { present: false, label: "", entries: [] };
   }
 
   var matchedDayCount = 0;
@@ -484,15 +619,7 @@ function parseTimetableJson(rawText) {
       var lblSrc = isPlainObject(parsed.dayLabels) ? (parsed.dayLabels[wKey] || parsed.dayLabels[wIdx]) : "";
       days[wIdx].label = typeof lblSrc === "string" ? lblSrc.trim() : "";
       var wArr = Array.isArray(parsed.weeklyPlan[wKey]) ? parsed.weeklyPlan[wKey] : [];
-      var seenW = {};
-      for (var wi = 0; wi < wArr.length; wi++) {
-        var resolvedW = resolveExerciseItem(wArr[wi]);
-        if (resolvedW && !seenW[resolvedW.id]) {
-          seenW[resolvedW.id] = true;
-          days[wIdx].ids.push(resolvedW.id);
-          days[wIdx].names.push(resolvedW.name);
-        }
-      }
+      populateDayEntries(days[wIdx], wArr);
     }
   } else {
     var rootObj = parsed;
@@ -533,16 +660,12 @@ function parseTimetableJson(rawText) {
         return { ok: false, error: "Day \"" + rawKey + "\" must be an object { label, exercises } or an array." };
       }
 
-      var seen = {};
-      for (var ei = 0; ei < exList.length; ei++) {
-        var resolved = resolveExerciseItem(exList[ei]);
-        if (resolved && !seen[resolved.id]) {
-          seen[resolved.id] = true;
-          days[dayIdx].ids.push(resolved.id);
-          days[dayIdx].names.push(resolved.name);
-        }
-      }
+      populateDayEntries(days[dayIdx], exList);
     }
+  }
+
+  for (var nIdx = 0; nIdx < newExercises.length; nIdx++) {
+    delete newExercises[nIdx]._explicitCat;
   }
 
   if (matchedDayCount === 0) {
@@ -554,9 +677,13 @@ function parseTimetableJson(rawText) {
 
   var activeDays = 0;
   var totalExercises = 0;
+  var totalPlannedSets = 0;
   for (var dd = 0; dd <= 6; dd++) {
-    if (days[dd].ids.length > 0) activeDays++;
-    totalExercises += days[dd].ids.length;
+    if (days[dd].entries.length > 0) activeDays++;
+    totalExercises += days[dd].entries.length;
+    for (var pe = 0; pe < days[dd].entries.length; pe++) {
+      if (days[dd].entries[pe].sets) totalPlannedSets += days[dd].entries[pe].sets;
+    }
   }
 
   return {
@@ -565,7 +692,8 @@ function parseTimetableJson(rawText) {
     newExercises: newExercises,
     matchedDayCount: matchedDayCount,
     activeDays: activeDays,
-    totalExercises: totalExercises
+    totalExercises: totalExercises,
+    totalPlannedSets: totalPlannedSets
   };
 }
 
@@ -575,14 +703,19 @@ function applyTimetableImport(parsedResult, mode) {
 
   if (parsedResult.newExercises && parsedResult.newExercises.length > 0) {
     for (var i = 0; i < parsedResult.newExercises.length; i++) {
-      state.customExercises.push(parsedResult.newExercises[i]);
+      var ne = parsedResult.newExercises[i];
+      state.customExercises.push({ id: ne.id, name: ne.name, cat: ne.cat });
     }
   }
 
   for (var d = 0; d <= 6; d++) {
     var dayInfo = parsedResult.days[d];
     if (replaceAll || dayInfo.present) {
-      state.weeklyPlan[d] = dayInfo.present ? dayInfo.ids.slice() : [];
+      state.weeklyPlan[d] = dayInfo.present
+        ? dayInfo.entries.map(function (e) {
+            return { id: e.id, sets: e.sets, reps: e.reps };
+          })
+        : [];
       state.dayLabels[d] = dayInfo.present ? dayInfo.label : "";
     }
   }
@@ -605,15 +738,23 @@ function buildTimetableExportObject() {
   for (var dIdx = 0; dIdx < order.length; dIdx++) {
     var d = order[dIdx];
     var key = DAY_EXPORT_KEYS[d];
-    var ids = state.weeklyPlan[d] || [];
+    var entries = state.weeklyPlan[d] || [];
     var exOut = [];
-    for (var j = 0; j < ids.length; j++) {
-      var ex = exById(ids[j]);
+    for (var j = 0; j < entries.length; j++) {
+      var entry = normalizePlanEntry(entries[j]);
+      if (!entry) continue;
+      var ex = exById(entry.id);
       if (!ex) continue;
-      if (defaultIds[ex.id]) {
+
+      var isDefault = !!defaultIds[ex.id];
+      if (isDefault && entry.sets === null && entry.reps === null) {
         exOut.push(ex.name);
       } else {
-        exOut.push({ name: ex.name, category: ex.cat });
+        var obj = { name: ex.name };
+        if (!isDefault) obj.category = ex.cat;
+        if (entry.sets !== null) obj.sets = entry.sets;
+        if (entry.reps !== null) obj.reps = entry.reps;
+        exOut.push(obj);
       }
     }
     out[key] = {
@@ -629,15 +770,19 @@ var TIMETABLE_EXAMPLE_JSON = JSON.stringify(
     monday: {
       label: "Push",
       exercises: [
-        "Barbell Bench Press",
-        "Shoulder Press Machine",
-        { name: "Cable Lateral Raise", category: "Shoulders" },
-        "Tricep Pushdown"
+        { name: "Barbell Bench Press", sets: 4, reps: "6-8" },
+        { name: "Shoulder Press Machine", sets: 3, reps: "8-10" },
+        { name: "Cable Lateral Raise", category: "Shoulders", sets: 3, reps: "12-15" },
+        { name: "Tricep Pushdown", sets: 3, reps: "10-12" }
       ]
     },
     tuesday: {
       label: "Pull",
-      exercises: ["Lat Pulldown / Alternative", "Seated Row Machine", "Barbell Curl"]
+      exercises: [
+        { name: "Lat Pulldown / Alternative", sets: 4, reps: "8-10" },
+        { name: "Seated Row Machine", sets: 3, reps: "10-12" },
+        { name: "Barbell Curl", sets: 3, reps: "10-12" }
+      ]
     },
     wednesday: {
       label: "Rest",
@@ -645,15 +790,28 @@ var TIMETABLE_EXAMPLE_JSON = JSON.stringify(
     },
     thursday: {
       label: "Legs",
-      exercises: ["Barbell Back Squat", "Romanian Deadlift", "Seated Leg Curl", "Calf Raise Machine"]
+      exercises: [
+        { name: "Barbell Back Squat", sets: 4, reps: "6-8" },
+        { name: "Romanian Deadlift", sets: 3, reps: "8-10" },
+        { name: "Seated Leg Curl", sets: 3, reps: "10-12" },
+        { name: "Calf Raise Machine", sets: 4, reps: "12-15" }
+      ]
     },
     friday: {
       label: "Upper",
-      exercises: ["Incline Chest Press Machine", "Assisted Pull-up Machine", "Face Pull"]
+      exercises: [
+        { name: "Incline Chest Press Machine", sets: 3, reps: "8-10" },
+        { name: "Assisted Pull-up Machine", sets: 3, reps: "8-10" },
+        { name: "Face Pull", sets: 3, reps: "15" }
+      ]
     },
     saturday: {
       label: "Cardio & Core",
-      exercises: ["Incline Treadmill Walk", "Plank", "Cable Crunch"]
+      exercises: [
+        { name: "Incline Treadmill Walk", sets: 1, reps: "25 min" },
+        { name: "Plank", sets: 3, reps: "45s" },
+        { name: "Cable Crunch", sets: 3, reps: "15" }
+      ]
     },
     sunday: {
       label: "Rest",
@@ -676,13 +834,13 @@ function buildTimetableLlmPrompt() {
     "  \"monday\": {",
     "    \"label\": \"Push\",",
     "    \"exercises\": [",
-    "      \"Barbell Bench Press\",",
-    "      { \"name\": \"Custom Exercise Name\", \"category\": \"Chest\" }",
+    "      { \"name\": \"Barbell Bench Press\", \"sets\": 4, \"reps\": \"6-8\" },",
+    "      { \"name\": \"Custom Exercise Name\", \"category\": \"Chest\", \"sets\": 3, \"reps\": \"10-12\" }",
     "    ]",
     "  },",
-    "  \"tuesday\": { \"label\": \"Pull\", \"exercises\": [\"Lat Pulldown / Alternative\"] },",
+    "  \"tuesday\": { \"label\": \"Pull\", \"exercises\": [{ \"name\": \"Lat Pulldown / Alternative\", \"sets\": 4, \"reps\": \"8-10\" }] },",
     "  \"wednesday\": { \"label\": \"Rest\", \"exercises\": [] },",
-    "  \"thursday\": { \"label\": \"Legs\", \"exercises\": [\"Barbell Back Squat\"] },",
+    "  \"thursday\": { \"label\": \"Legs\", \"exercises\": [{ \"name\": \"Barbell Back Squat\", \"sets\": 4, \"reps\": \"6-8\" }] },",
     "  \"friday\": { \"label\": \"Upper\", \"exercises\": [] },",
     "  \"saturday\": { \"label\": \"Rest\", \"exercises\": [] },",
     "  \"sunday\": { \"label\": \"Rest\", \"exercises\": [] }",
@@ -691,8 +849,9 @@ function buildTimetableLlmPrompt() {
     "Rules:",
     "- Day keys must be lowercase English weekday names: monday, tuesday, wednesday, thursday, friday, saturday, sunday.",
     "- Each day has \"label\" (short split name like Push, Pull, Legs, Rest) and \"exercises\" (array).",
-    "- Prefer these built-in exercise names as plain strings when they fit: " + names.join("; ") + ".",
-    "- For any exercise not in that list, use an object {\"name\": \"...\", \"category\": \"...\"} where category is one of: " + cats + ".",
+    "- Each exercise is an object with \"name\" (string), optional \"sets\" (positive integer), and optional \"reps\" (string like \"8-12\", \"10\", \"45s\", \"20 min\").",
+    "- Prefer these built-in exercise names when they fit: " + names.join("; ") + ".",
+    "- For any exercise not in that list, include \"category\" set to one of: " + cats + ".",
     "",
     "My split / goals: [DESCRIBE YOUR DAYS, SPLIT, AND GOALS HERE]"
   ].join("\n");

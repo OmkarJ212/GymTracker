@@ -5,7 +5,16 @@
 /* ---------------- Today's Session View ---------------- */
 function renderTodayView() {
   var todayIdx = new Date().getDay();
-  var planIds = state.weeklyPlan[todayIdx] || [];
+  var planEntries = state.weeklyPlan[todayIdx] || [];
+  var planMap = {};
+  var planIds = [];
+  planEntries.forEach(function (entry) {
+    var id = planEntryId(entry);
+    if (id && !planMap[id]) {
+      planMap[id] = typeof entry === "string" ? { id: id, sets: null, reps: null } : entry;
+      planIds.push(id);
+    }
+  });
   var tStr = todayStr();
   var label = state.dayLabels[todayIdx] ? " — " + state.dayLabels[todayIdx] : "";
 
@@ -59,6 +68,8 @@ function renderTodayView() {
       if (!ex) return;
 
       var isExtra = planIds.indexOf(id) === -1;
+      var planEntry = !isExtra ? planMap[id] : null;
+      var targetText = planEntry ? formatPlanTarget(planEntry) : "";
       var arr = state.logs[ex.id] || [];
       var sess = arr.find(function (s) {
         return s.date === tStr;
@@ -74,7 +85,15 @@ function renderTodayView() {
         escapeHtml(ex.cat) +
         (isExtra
           ? ' · <span style="color:var(--accent);">Freestyle</span>'
-          : " · Scheduled");
+          : " · Scheduled" + (targetText ? ' · <span class="today-target-pill">' + escapeHtml(targetText) + "</span>" : ""));
+
+      var doneBadgeText = "";
+      if (hasLogged) {
+        doneBadgeText =
+          planEntry && planEntry.sets
+            ? sess.sets.length + " / " + planEntry.sets + " Sets"
+            : sess.sets.length + " Sets Done";
+      }
 
       var cardHtml =
         '<div class="today-ex-head">' +
@@ -88,7 +107,7 @@ function renderTodayView() {
         "</div>" +
         "<div>" +
         (hasLogged
-          ? '<span class="badge badge-done"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block; vertical-align:-1px; margin-right:4px;"><polyline points="20 6 9 17 4 12"></polyline></svg>' + sess.sets.length + " Sets Done</span>"
+          ? '<span class="badge badge-done"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block; vertical-align:-1px; margin-right:4px;"><polyline points="20 6 9 17 4 12"></polyline></svg>' + doneBadgeText + "</span>"
           : '<span class="badge badge-pending">Tap to Log</span>') +
         "</div>" +
         "</div>";
@@ -257,47 +276,117 @@ function renderPlanView() {
     head.appendChild(labelInput);
     card.appendChild(head);
 
-    var ids = state.weeklyPlan[dayIdx] || [];
-    // Clean up any deleted exercise IDs
-    var validIds = ids.filter(function (id) {
-      return !!exById(id);
+    var rawEntries = state.weeklyPlan[dayIdx] || [];
+    // Clean up any deleted exercise IDs and normalize legacy string entries
+    var validEntries = [];
+    rawEntries.forEach(function (rawItem, rawIdx) {
+      var entry = typeof rawItem === "string" ? normalizePlanEntry(rawItem) : rawItem;
+      if (!entry) return;
+      var ex = exById(entry.id);
+      if (!ex) return;
+      if (typeof rawItem === "string") {
+        state.weeklyPlan[dayIdx][rawIdx] = entry;
+      }
+      validEntries.push({ entry: entry, ex: ex });
     });
 
-    if (validIds.length) {
-      var chipsWrap2 = document.createElement("div");
-      chipsWrap2.className = "day-chips";
+    if (validEntries.length) {
+      var listWrap = document.createElement("div");
+      listWrap.className = "day-plan-list";
       var tableRows = [];
 
-      validIds.forEach(function (id) {
-        var ex = exById(id);
-        if (!ex) return;
+      validEntries.forEach(function (pair) {
+        var entry = pair.entry;
+        var ex = pair.ex;
+        var id = ex.id;
 
-        var chip = document.createElement("div");
-        chip.className = "day-chip";
+        var row = document.createElement("div");
+        row.className = "day-plan-row";
 
-        var nameSpan = document.createElement("span");
-        nameSpan.className = "day-chip-name";
-        nameSpan.textContent = ex.name;
-        chip.appendChild(nameSpan);
+        var nameBtn = document.createElement("button");
+        nameBtn.type = "button";
+        nameBtn.className = "day-plan-ex-btn";
+        nameBtn.textContent = ex.name;
+        nameBtn.title = "Tap to log " + ex.name;
+        nameBtn.addEventListener("click", function () {
+          openDetail(ex, dateStr);
+        });
+        row.appendChild(nameBtn);
+
+        var targetsWrap = document.createElement("div");
+        targetsWrap.className = "day-plan-targets";
+
+        var setsInput = document.createElement("input");
+        setsInput.type = "number";
+        setsInput.min = "1";
+        setsInput.max = "99";
+        setsInput.inputMode = "numeric";
+        setsInput.className = "plan-target-input plan-sets-input";
+        setsInput.placeholder = "Sets";
+        setsInput.title = "Planned sets";
+        setsInput.setAttribute("aria-label", "Planned sets for " + ex.name);
+        setsInput.value = entry.sets !== null && entry.sets !== undefined ? String(entry.sets) : "";
+
+        var xSep = document.createElement("span");
+        xSep.className = "plan-target-sep";
+        xSep.textContent = "×";
+
+        var repsInput = document.createElement("input");
+        repsInput.type = "text";
+        repsInput.maxLength = 24;
+        repsInput.className = "plan-target-input plan-reps-input";
+        repsInput.placeholder = isCardio(ex) ? "Duration" : "Reps";
+        repsInput.title = isCardio(ex) ? "Planned duration or target" : "Planned reps (e.g. 8-12 or 10)";
+        repsInput.setAttribute("aria-label", "Planned reps for " + ex.name);
+        repsInput.value = entry.reps !== null && entry.reps !== undefined ? String(entry.reps) : "";
+
+        [setsInput, repsInput].forEach(function (inp) {
+          inp.addEventListener("click", function (e) { e.stopPropagation(); });
+          inp.addEventListener("mousedown", function (e) { e.stopPropagation(); });
+          inp.addEventListener("touchstart", function (e) { e.stopPropagation(); }, { passive: true });
+        });
+
+        setsInput.addEventListener("input", function () {
+          entry.sets = normalizePlanSets(setsInput.value);
+          save();
+        });
+        setsInput.addEventListener("blur", function () {
+          entry.sets = normalizePlanSets(setsInput.value);
+          setsInput.value = entry.sets !== null ? String(entry.sets) : "";
+          forceSave();
+        });
+
+        repsInput.addEventListener("input", function () {
+          entry.reps = normalizePlanReps(repsInput.value);
+          save();
+        });
+        repsInput.addEventListener("blur", function () {
+          entry.reps = normalizePlanReps(repsInput.value);
+          repsInput.value = entry.reps !== null ? entry.reps : "";
+          forceSave();
+        });
+
+        targetsWrap.appendChild(setsInput);
+        targetsWrap.appendChild(xSep);
+        targetsWrap.appendChild(repsInput);
+        row.appendChild(targetsWrap);
 
         var rm = document.createElement("button");
+        rm.type = "button";
         rm.className = "day-chip-del";
         rm.setAttribute("aria-label", "Remove exercise");
         rm.innerHTML = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>';
         rm.addEventListener("click", function (e) {
           e.stopPropagation();
-          state.weeklyPlan[dayIdx] = state.weeklyPlan[dayIdx].filter(function (x) {
-            return x !== id;
+          state.weeklyPlan[dayIdx] = (state.weeklyPlan[dayIdx] || []).filter(function (x) {
+            return planEntryId(x) !== id;
           });
           forceSave();
           refreshViews();
         });
-        chip.appendChild(rm);
+        row.appendChild(rm);
 
-        chip.addEventListener("click", function () {
-          openDetail(ex, dateStr);
-        });
-        chipsWrap2.appendChild(chip);
+        listWrap.appendChild(row);
 
         var arr = state.logs[ex.id] || [];
         var daySession = arr.find(function (s) {
@@ -340,7 +429,7 @@ function renderPlanView() {
           });
         }
       });
-      card.appendChild(chipsWrap2);
+      card.appendChild(listWrap);
 
       if (tableRows.length > 0) {
         var tableWrap = document.createElement("div");
@@ -678,7 +767,7 @@ function renderLibraryView() {
             // Clean up from weeklyPlan
             Object.keys(state.weeklyPlan).forEach(function (day) {
               state.weeklyPlan[day] = (state.weeklyPlan[day] || []).filter(function (x) {
-                return x !== ex.id;
+                return planEntryId(x) !== ex.id;
               });
             });
             invalidateExCache();
